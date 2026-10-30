@@ -50,8 +50,10 @@ data class EmpriseDegres(
 }
 
 /**
- * WGS 84 → Lambert-93 (conique conforme à deux parallèles sur GRS80), note IGN NTG_71 : latitude isométrique (ALG0001) et projection
- * (ALG0003) ; les autres numéros d'algorithmes cités auparavant (ALG0004, ALG0054) sont non vérifiés et retirés.
+ * WGS 84 → Lambert-93 (conique conforme à deux parallèles sur GRS80). La note IGN NTG_71 est citée pour la latitude
+ * isométrique (ALG0001, **non vérifié**) et la projection (ALG0003, **non vérifié**) : la note n'a pas été lue par
+ * l'équipe, ces numéros ne sont confirmés par aucune lecture ; les autres numéros cités auparavant (ALG0004,
+ * ALG0054) sont non vérifiés et retirés.
  * Le résultat fait foi par comparaison avec PROJ (voir CentreGnssTest).
  * Paramètres IGN de Lambert-93 : parallèles d'échelle 44° et 49° N, origine 46,5° N et 3° E, X0 = 700 000 m,
  * Y0 = 6 600 000 m. RGF93 et WGS 84 sont pris pour le même datum (quelques centimètres, sous ce que mesure un téléphone).
