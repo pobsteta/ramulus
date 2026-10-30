@@ -36,7 +36,7 @@ Le journal est en ajout seul : le fichier contient toutes les lignes, y compris 
 | `uuid` | texte | UUID v7 en minuscules (RFC 9562) quand Ramulus l'écrit |
 | `objet_uuid` | texte | l'objet saisi : une notation, une contre-notation, une photo = un objet (ADR 0005) |
 | `type` | texte | liste fermée (Q3) : `notation`, `contre_notation`, `photo`, `centre`, `placette_notee`, `annulation`, `saut_horloge` |
-| `valeur` | texte ou `null` | **texte** JSON de la valeur, recopié au caractère près (c'est ce qui garantit une restauration « à la ligne près ») ; opaque pour ce format, son contenu par type est fixé par les missions qui saisissent (006, 008) ; une notation n'y porte pas de classe, qui se calcule par l'abaque (Q1, Q9) |
+| `valeur` | texte ou `null` | **texte** JSON de la valeur, recopié au caractère près (c'est ce qui garantit une restauration « à la ligne près ») ; opaque pour ce format, son contenu par type est écrit plus bas (« Contenu de `valeur` ») ; une notation n'y porte pas de classe, qui se calcule par l'abaque (Q1, Q9) |
 | `remplace_uuid` | texte ou `null` | la ligne corrigée ou annulée |
 | `operateur` | texte | traçabilité des saisies, non contrôle de l'agent |
 | `appareil` | texte | appareil d'origine de la saisie, jamais réécrit |
@@ -48,6 +48,25 @@ Le journal est en ajout seul : le fichier contient toutes les lignes, y compris 
 | `age_fix_ms` | entier ou `null` | âge du fix au moment de la saisie, sur l'horloge monotone ; nul si aucun fix (Q2) |
 
 Les instants sont des **millisecondes depuis l'époque Unix, UTC** (suffixe `_ms`).
+
+### Contenu de `valeur`
+
+Ce format garde `valeur` opaque ; voici ce que **Ramulus** y écrit aujourd'hui, par `type` (missions 006, 008 et 015,
+`ControleurTournee`), pour qu'un successeur le lise sans le code. C'est un objet JSON écrit en texte ; coordonnées :
+EPSG:2154, `x` = est, `y` = nord, en mètres. Aucune de ces valeurs ne porte de classe (elle se calcule par l'abaque), ni
+la proposition de l'IA (Q9).
+
+| `type` | Champs de `valeur` | Notes |
+|---|---|---|
+| `notation` | `plot_id` (texte), `rang` (entier), `essence` (nom du référentiel), `mb` (entier 0 à 5), `second` (entier 0 à 5), `critere` (`MR` ou `MA`), `saison` (nom de la saison de la fiche, comme la colonne `saison` de `notations`) | `objet_uuid` = `uuid` de la note du GeoPackage |
+| `contre_notation` | les mêmes que `notation` | pour une tournée de contre-notation |
+| `photo` | `note_uuid` (la note qui cite la photo), `nom` (`photos/<uuid>_<n>.jpg`), `sha256` (64 chiffres hexadécimaux minuscules du fichier gardé) | une photo = un objet du journal (ADR 0005) ; la `valeur` ne porte pas l'image |
+| `centre` | `plot_id`, `x`, `y` (nombres, mètres), `precision_m` (nombre), `nb_mesures` (entier), `source` (texte), `ecart_m` (nombre, mètres, **facultatif** : absent si l'écart au point prévu n'est pas connu) | `objet_uuid` = `uuid` du centre ; `remplace_uuid` = la ligne du centre remplacé |
+| `placette_notee` | `plot_id`, `nb_arbres_notes` (entier) | écrite à la clôture de la placette |
+
+Une correction (mission 015) écrit une ligne du même `type`, d'un nouvel `objet_uuid`, dont `remplace_uuid` est l'`uuid`
+de la **ligne du journal** remplacée (pas celui de la note). Pour une `photo` corrigée, `remplace_uuid` désigne la ligne de
+la vue de même numéro de l'ancienne note.
 
 Deux lignes ou plus qui remplacent la même ligne (deux corrections, ou une annulation et une correction : Q4) sont un
 **conflit** : signalé, jamais résolu ; toutes les lignes restent.

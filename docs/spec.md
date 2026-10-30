@@ -53,6 +53,13 @@ journal, en ajout seul, garde les deux lignes (la seconde porte `remplace_uuid`)
 arbre et par centre ; `doublon_arbre` n'y signale qu'un vrai doublon (ADR 0004, rubrique du même jour). Ceci remplace
 le « provisoire » du 2026-10-29.
 
+**Ajout du 2026-10-30 (orchestrateur par délégation, mission 021 ; règle de la mission 006, `ControleurTournee.ouvrirTournee`).**
+Une tournée de **même code** ouverte de nouveau n'écrase rien : **l'ancienne copie de travail est gardée** et reprise là
+où elle en était ; le fichier choisi cette fois n'est ni copié ni fusionné, même s'il diffère (une tournée préparée de
+nouveau par Nemeton sous le même code est donc ignorée tant que l'ancienne copie existe). L'écran le dit : « Tournée
+déjà ouverte : votre travail est repris, rien n'est écrasé. » La copie de départ (`depart/`) et la copie de travail
+(`travail/`) ne sont écrites qu'à la première ouverture du code. Le journal et le `.ramsync` ne sont pas touchés.
+
 La classe est toujours **recalculée** par l'abaque à l'import par Nemeton : une classe rendue qui ne correspond pas
 aux notes est une erreur.
 
