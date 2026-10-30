@@ -218,6 +218,17 @@ motif `classe_saisie`, et le fichier reste intact (cas T2, deux saisies). Ce mot
 contrôle d'un paquet rendu ne le produit jamais, une classe fausse y reste `classe_differente_abaque` (R2) et une
 classe juste y est acceptée. Les autres refus d'une note à l'enregistrement sont ceux du catalogue.
 
+**Corriger une note** (mission 015, `remplacerNotation`) : la note à corriger est retirée de la copie de travail et la
+nouvelle ajoutée, dans une seule transaction ; il ne reste qu'une ligne par arbre. Deux motifs du catalogue servent
+aussi à l'écriture, sans que le contrôle d'un paquet rendu les produise de cette façon :
+
+- `uuid_duplique` : la nouvelle note porte l'`uuid` de la note qu'elle remplace (une correction porte un nouvel `uuid`) ;
+- `rattachement_invalide` : la note à corriger est absente de la copie de travail, ou la correction n'a pas le même
+  `plot_id` ou le même `rang` que la note qu'elle remplace ; la clôture d'une placette (`cloturerPlacette`) dont le
+  `plot_id` est absent de `placettes` est refusée avec le même motif.
+
+Dans tous ces cas la copie de travail reste intacte.
+
 ## Import par Nemeton
 
 Tout ou rien ; rejouable sans doublon (union sur l'`uuid`) ; refus d'un paquet dont ce que Nemeton a écrit a changé,
@@ -288,8 +299,8 @@ Le même catalogue est dans le schéma (`x-motifs`) ; un test vérifie qu'ils di
 | `classe_differente_abaque` | refusé | classe différente de l'abaque (R2) |
 | `classe_saisie` | refusé | à l'enregistrement par Ramulus seulement : note qui arrive avec une classe déjà remplie, juste ou fausse (T2) |
 | `ia_incomplete` | refusé | colonnes de l'IA ni toutes vides ni toutes remplies |
-| `uuid_duplique` | refusé | même `uuid` deux fois dans une table |
-| `rattachement_invalide` | refusé | `plot_id` absent de `placettes`, ou `rang` > `nb_arbres` |
+| `uuid_duplique` | refusé | même `uuid` deux fois dans une table ; à l'écriture d'une correction de note, la nouvelle porte l'`uuid` de la note qu'elle remplace (une correction porte un nouvel `uuid`) |
+| `rattachement_invalide` | refusé | `plot_id` absent de `placettes`, ou `rang` > `nb_arbres` ; à l'écriture seulement : clôture d'une placette dont le `plot_id` est absent, note à corriger absente, ou correction qui change de placette ou de rang |
 | `plan_modifie` | refusé | ce que Nemeton a écrit est revenu changé (R1) |
 | `photo_absente` | refusé | photo citée absente du `.zip` (R10a) |
 | `empreinte_photo_differente` | refusé | SHA-256 différent de celui cité (R10b) |

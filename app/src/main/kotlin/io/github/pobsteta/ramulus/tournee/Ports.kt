@@ -34,20 +34,24 @@ object EchangeReel : Echange {
 
 /** Le journal en ajout seul (mission 005) et sa sauvegarde, vus de l'écran. Bloquant : hors du fil principal. */
 interface Journal {
-    /** Ajoute une saisie (`notation`, `contre_notation`, `photo`, `centre`, `placette_notee`). */
-    fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String)
+    /** Ajoute une saisie ordinaire (`notation`, `contre_notation`, `photo`, `centre`, `placette_notee`), sans lien. */
+    fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String) {
+        saisir(codeTournee, objetUuid, type, valeur, operateur, null)
+    }
 
     /**
      * Ajoute une saisie qui **remplace** la ligne `remplaceUuid` du journal (une correction, mission 015 ; une
      * `annulation`). Le journal reste en ajout seul : la ligne remplacée n'est ni modifiée ni effacée. Sans
-     * `remplaceUuid`, c'est une saisie ordinaire. Un journal qui ne sait pas remplacer garde la saisie, sans le lien.
+     * `remplaceUuid`, c'est une saisie ordinaire. **Abstraite** (mission 021) : un journal qui ne sait pas écrire
+     * `remplace_uuid` ne compile pas, il ne perd pas le lien en silence.
      */
-    fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String, remplaceUuid: String?) {
-        saisir(codeTournee, objetUuid, type, valeur, operateur)
-    }
+    fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String, remplaceUuid: String?)
 
-    /** Les lignes de la tournée, dans l'ordre total : pour retrouver la ligne qu'une correction remplace. */
-    fun lignes(codeTournee: String): List<LigneJournal> = emptyList()
+    /**
+     * Les lignes de la tournée, dans l'ordre total : pour retrouver la ligne qu'une correction remplace. **Abstraite**
+     * (mission 021) : un journal qui rendrait toujours une liste vide ferait écrire les corrections sans leur lien.
+     */
+    fun lignes(codeTournee: String): List<LigneJournal>
 
     /** Sauvegarde `.ramsync` si c'est dû (cadence de 005) ; rend le nom écrit ou `null`. */
     fun sauvegarderSiDue(codeTournee: String, versionNemeton: String?, finDePlacette: Boolean): String?

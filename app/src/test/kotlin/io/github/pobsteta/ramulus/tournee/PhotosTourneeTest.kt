@@ -27,9 +27,10 @@ import kotlin.test.assertTrue
 private class JournalMuet : Journal {
     /** (type, valeur JSON) de chaque saisie. */
     val saisies = mutableListOf<Pair<String, String>>()
-    override fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String) {
+    override fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String, remplaceUuid: String?) {
         saisies += type to valeur
     }
+    override fun lignes(codeTournee: String): List<io.github.pobsteta.ramulus.core.journal.LigneJournal> = emptyList()
     override fun sauvegarderSiDue(codeTournee: String, versionNemeton: String?, finDePlacette: Boolean): String? = null
 }
 
