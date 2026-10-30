@@ -38,7 +38,7 @@ object EchangeDeperis {
 
     /**
      * Union sur l'`uuid` de paquets rendus, contrôlée comme un paquet, et écrite dans `sortie` sauf refus.
-     * Rend `{"verdict", "motifs", "messages", "ecartes": [{"objet", "cle", "message", "plot_id" (centres)}], "placettes_signalees": ["P001"]}`.
+     * Rend `{"verdict", "motifs", "messages", "ecartes": [{"objet", "cle", "message", "plot_ids" (placettes de la ligne écartée, absent pour une photo)}], "placettes_signalees": ["P001"]}`.
      */
     @JvmStatic
     fun fusionner(zips: List<File>, depart: File, operateur: String, versionRamulus: String, sortie: File): String {
@@ -164,7 +164,7 @@ object EchangeDeperis {
                 "ecartes",
                 JsonArray().also { a ->
                     ecartes.forEach { e ->
-                        a.add(JsonObject().also { x -> x.addProperty("objet", e.objet); x.addProperty("cle", e.cle); x.addProperty("message", e.message); e.plotId?.let { p -> x.addProperty("plot_id", p) } })
+                        a.add(JsonObject().also { x -> x.addProperty("objet", e.objet); x.addProperty("cle", e.cle); x.addProperty("message", e.message); if (e.plotIds.isNotEmpty()) x.add("plot_ids", JsonArray().also { l -> e.plotIds.forEach { l.add(it) } }) })
                     }
                 },
             )

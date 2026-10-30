@@ -690,12 +690,22 @@ MOTIF_CONFLIT = "uuid_contenu_different"
 @dataclass(frozen=True)
 class Conflit:
     """Une version écartée de l'union : `objet` est une table (`centres`, `notations`, `contre_notations`) ou
-    `photos` ; `cle` est l'uuid de la ligne ou le nom de la photo ; `message` dit pourquoi. `plot_id` est la placette
-    de la ligne écartée (`None` pour une photo)."""
+    `photos` ; `cle` est l'uuid de la ligne ou le nom de la photo ; `message` dit pourquoi. `plot_ids` sont les
+    placettes de la ligne écartée, triées, sans doublon (plusieurs si les versions en conflit ne s'accordent pas sur la
+    placette ; vide pour une photo) : une liste, jamais une chaîne jointe, car un `plot_id` est un texte libre."""
     objet: str
     cle: str
     message: str
-    plot_id: str | None = None
+    plot_ids: tuple[str, ...] = ()
+
+    @property
+    def plot_id(self) -> str | None:
+        """La placette, s'il n'y en a qu'une ; `None` pour une photo ou si les versions divergent."""
+        return self.plot_ids[0] if len(self.plot_ids) == 1 else None
+
+
+def _plots(versions: list[dict]) -> tuple[str, ...]:
+    return tuple(sorted({v["plot_id"] for v in versions if isinstance(v.get("plot_id"), str)}))
 
 
 def fusionner(paquets: list[Paquet], operateur: str, version_ramulus: str) -> tuple[Paquet, list[Conflit]]:
@@ -740,7 +750,7 @@ def fusionner(paquets: list[Paquet], operateur: str, version_ramulus: str) -> tu
                 ecarts = sorted({k for a in vus for b in vus for k in set(a) | set(b) if a.get(k) != b.get(k)})
                 conflits.append(Conflit(table, u, f"{table} : uuid {u} porte {len(vus)} contenus différents "
                                                   f"(colonnes {ecarts}) ; aucune version gardée",
-                                        vus[0].get("plot_id")))
+                                        _plots(vus)))
                 ecartes[table].add(u)
     photos_en_conflit = {nom for nom, vus in photos_versions.items() if len(vus) > 1}
     for nom in sorted(photos_en_conflit):
@@ -757,7 +767,7 @@ def fusionner(paquets: list[Paquet], operateur: str, version_ramulus: str) -> tu
             if u not in ecartes[table] and noms & photos_en_conflit:
                 ecartes[table].add(u)
                 conflits.append(Conflit(table, u, f"{table} : uuid {u} écartée avec sa photo en conflit "
-                                                  f"({sorted(noms & photos_en_conflit)})", vus[0].get("plot_id")))
+                                                  f"({sorted(noms & photos_en_conflit)})", _plots(vus)))
     photos_ecartees = set(photos_en_conflit)
     for table in TABLES_NOTES:
         for u in ecartes.get(table, ()):
@@ -788,7 +798,7 @@ def fusionner(paquets: list[Paquet], operateur: str, version_ramulus: str) -> tu
 def placettes_signalees(conflits: list[Conflit]) -> list[str]:
     """Placettes dont le centre est écarté pour conflit (F1) : elles restent dans l'union avec leurs notes, sans
     centre, et attendent que l'opérateur dise quel centre fait foi."""
-    return sorted({c.plot_id for c in conflits if c.objet == "centres" and c.plot_id})
+    return sorted({p for c in conflits if c.objet == "centres" for p in c.plot_ids})
 
 
 def _statut(motifs: set[str] | list[str], catalogue: dict[str, dict]) -> str:
