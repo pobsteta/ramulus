@@ -14,7 +14,7 @@ bibliothèque `terrain`, seul le style est repris, les autres briques attendant 
 ## Contexte
 
 - Pascal, 2026-10-28 : reprendre telles quelles les décisions de Groma et de Surculus.
-- Surculus ADR 0004 (stack), 0005 (stockage et sauvegarde), 0011 (GeoPackage sur appareil) ; minSdk et cible :
+- Surculus, ADR 0004 (stack), 0005 (stockage et sauvegarde), 0011 (GeoPackage sur appareil) ; minSdk et cible :
   `surculus/app/build.gradle.kts` (l. 66-67). Versions : la PR n° 1 de Ramulus n'a repris que Kotlin, AGP,
   Compose, coroutines, JUnit et Gson ; Room, KSP, sqlite-jdbc et desugar seront repris de Surculus par la mission
   qui en aura besoin.

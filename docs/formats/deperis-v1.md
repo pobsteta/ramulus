@@ -54,7 +54,7 @@ Somalie.
 | OGC GeoPackage : `application_id` = `0x47504B47` (« GPKG »), `user_version` de 10200 à 10499 (1.2 à 1.4) ; Ramulus ne change jamais ceux qu'a écrits Nemeton. Les exemples portent 10400, comme le GeoPackage d'exemple de Groma écrit par GDAL | OGC 12-128 Req. 2 ; Groma `exemples/inventaire_video/` ; Pascal, 2026-10-28 |
 | Nemeton écrit avec GDAL : `GEOMETRY_NAME=geom`, `FID=fid` (INTEGER PRIMARY KEY) pour toutes les tables | Groma § 2.2 ; ADR 0003 § 1 |
 | **`SPATIAL_INDEX=NO` sur `placettes` et `centres`** : ni table `rtree_*`, ni déclencheur R*Tree, ni ligne `gpkg_rtree_index` dans `gpkg_extensions`. Les déclencheurs de GDAL appellent `ST_IsEmpty`, `ST_MinX`… sur tout `UPDATE`, et un SQLite qui ne les déclare pas échoue (« no such function: ST_IsEmpty ») | Groma § 2.2 ; ADR 0003 § 1 ; cas R5 |
-| Ramulus écrit avec sqlite-jdbc, jamais avec le SQLite d'Android | Surculus ADR 0011 ; ADR 0003 § 1 |
+| Ramulus écrit avec sqlite-jdbc, jamais avec le SQLite d'Android | ADR 0011 de Surculus ; ADR 0003 § 1 |
 | `notations` et `contre_notations` sont des tables **`attributes`** : `data_type = 'attributes'` dans `gpkg_contents`, aucune ligne dans `gpkg_geometry_columns` | ADR 0004 ; OGC 12-128 |
 | Aucune colonne nommée `date` (mot réservé), quelle que soit la casse : `date_releve`, `date_notation`… | Groma § 2.1 ; cas R9 |
 | Horodatages : type déclaré `DATETIME`, texte ISO 8601 en UTC suffixé `Z`, millisecondes facultatives : `2027-07-06T09:12:00.000Z` (forme de GDAL) | OGC 12-128 ; Surculus (instants UTC) |
@@ -318,7 +318,7 @@ Un paquet est **refusé** s'il porte au moins un motif de refus, **signalé** s'
 | `geom`, `fid`, `SPATIAL_INDEX=NO`, déclencheurs R*Tree et SQLite d'Android | Groma, `briefs/vers-nemeton/2026-10-12-inventaire-video.md`, § 2.2 |
 | `date` mot réservé ; colonnes de plan `wgt`, `ip`, `stratum`, `strat_*`, jamais modifiées | Groma, même brief, § 2.1 ; `core/src/groma/donnees/inventaire_video.schema.json` (types) |
 | Version unique au niveau du fichier, N lit N+1 ; repère lu dans `gpkg_spatial_ref_sys` ; tables enregistrées dans `gpkg_contents` (`features` ou `attributes`), clé INTEGER | Surculus `docs/adr/0007-*`, « Règles » (Version, Repère, Conformité GeoPackage) |
-| Écriture avec sqlite-jdbc ; comparaison des fichiers par leur contenu, jamais par empreinte | Surculus `docs/adr/0011-*`, « Règles » |
+| Écriture avec sqlite-jdbc ; comparaison des fichiers par leur contenu, jamais par empreinte | ADR 0011 de Surculus (`docs/adr/0011-*`), « Règles » |
 | UUID v7 ; union sur l'`uuid` ; conflit jamais résolu en silence | Surculus `docs/adr/0005-*`, « Règles » ; notre ADR 0005 |
 | Version entière à partir de 1 ; motifs en codes lus par les tests ; motif `uuid_contenu_different` ; empreinte SHA-256 en 64 chiffres hexadécimaux minuscules ; nom de fichier par le code de la tournée | Surculus `docs/formats/sursync-v1.md` |
 

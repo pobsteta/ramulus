@@ -117,7 +117,7 @@ python3 fixtures/echange/verifier_ogrinfo.py                     # GDAL : chaque
 
 Les GeoPackages sont écrits avec le module `sqlite3` de Python selon OGC 12-128 (M1, option b). Les tests comparent
 les fichiers par leur **contenu** (instantané), jamais par leur empreinte : l'octet près dépend de la version de
-SQLite (Surculus ADR 0011).
+SQLite (ADR 0011 de Surculus).
 
 ## Ce que Pascal vérifie sur le terrain
 

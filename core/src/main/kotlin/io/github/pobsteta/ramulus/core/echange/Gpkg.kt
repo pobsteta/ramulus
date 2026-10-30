@@ -17,7 +17,7 @@ import java.time.format.DateTimeFormatter
 internal class PasUnGeopackage(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * Accès au GeoPackage par `sqlite-jdbc`, le même sur la JVM et sur l'appareil (Surculus ADR 0011, ADR 0003 § 1).
+ * Accès au GeoPackage par `sqlite-jdbc`, le même sur la JVM et sur l'appareil (ADR 0011 de Surculus, ADR 0003 § 1).
  * La connexion est ouverte sans `DriverManager` (inutile, et son chargement par `ServiceLoader` est fragile sous
  * Android). Aucune table n'est jamais créée ni supprimée (Q13).
  */

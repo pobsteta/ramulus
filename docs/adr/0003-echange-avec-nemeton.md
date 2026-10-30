@@ -20,7 +20,7 @@ voyage dans une tournée et une couche à part.
 - Ce que Groma a appris : `groma/briefs/vers-nemeton/2026-10-12-inventaire-video.md`, § 2.1 à 2.3 (options GDAL,
   déclencheurs R*Tree et SQLite d'Android, `date` mot réservé, colonnes de plan contrôlées ; la convergence des
   méridiens ne sert plus, faute d'azimuts : ADR 0004).
-- Ce que Surculus a tranché : ADR 0011 (sqlite-jdbc sur l'appareil), ADR 0007 (version au niveau du fichier,
+- Ce que Surculus a tranché : ADR 0011 de Surculus (sqlite-jdbc sur l'appareil), ADR 0007 (version au niveau du fichier,
   repère lu dans `gpkg_spatial_ref_sys`), ADR 0005 (sauvegarde).
 - Options envisagées : sommieR prépare et reçoit (modèle Surculus) ; paquet propre à Ramulus (JSON) ; QField seul.
 
@@ -28,7 +28,7 @@ voyage dans une tournée et une couche à part.
 
 1. **Fichier** : `deperis.gpkg`, EPSG:2154 lu dans `gpkg_spatial_ref_sys` ; écrit par Nemeton avec
    `GEOMETRY_NAME=geom`, `FID=fid`, **`SPATIAL_INDEX=NO`** sur toute couche que Ramulus modifie (Groma § 2.2).
-   Ramulus écrit avec **sqlite-jdbc** (Surculus ADR 0011), jamais avec le SQLite d'Android.
+   Ramulus écrit avec **sqlite-jdbc** (ADR 0011 de Surculus), jamais avec le SQLite d'Android.
 2. **Version** : une seule, au niveau du fichier, dans une table `tournee` (version du schéma, `prepare_le`,
    `version_nemeton` ; `operateur`, `version_ramulus` écrits par Ramulus) ; un lecteur de version N lit N+1 en
    ignorant les champs nouveaux (Surculus ADR 0007).
@@ -81,7 +81,7 @@ voyage dans une tournée et une couche à part.
 ## Sources
 
 - Groma, `briefs/vers-nemeton/2026-10-12-inventaire-video.md`, § 2.1-2.3.
-- Surculus, `docs/adr/0005`, `0007`, `0011`.
+- Surculus, `docs/adr/0005`, `0007`, `0011` (de Surculus).
 - OGC GeoPackage Encoding Standard 1.3 (OGC 12-128r18).
 - Manuel ICP Forests, partie IV, § 6.1.2.1.
 

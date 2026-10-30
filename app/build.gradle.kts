@@ -8,7 +8,7 @@ plugins {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// sqlite-jdbc sur l'appareil (ADR 0011). Maven Central publie, à côté du jar, un classifieur `natives-android`
+// sqlite-jdbc sur l'appareil (ADR 0011 de Surculus). Maven Central publie, à côté du jar, un classifieur `natives-android`
 // qui contient libsqlitejdbc.so par ABI (aarch64, arm, x86_64, x86), liées en pages de 16 Ko depuis 3.50.3.0.
 // On en extrait les ABI embarquées (abiFilters ci-dessous) vers un dossier jniLibs généré ; sqlite-jdbc le charge
 // alors par System.loadLibrary("sqlitejdbc") sur Android.
@@ -185,3 +185,18 @@ dependencies {
 
 // Les natifs doivent être là avant toute fusion de ressources JNI.
 tasks.named("preBuild") { dependsOn(extraireNativesSqlite) }
+
+// Garde-fou repris de Surculus (ADR 0011 de Surculus, app/build.gradle.kts `verifierFumee`) : la fumée échoue quand
+// aucun test ne tourne (Gradle rend un succès si l'instrumentation plante avant le premier test). Le rapport est
+// effacé avant l'essai, pour qu'un ancien rapport vert ne masque pas un plantage.
+val rapportsFumee = layout.buildDirectory.dir("outputs/androidTest-results/connected/fumee").get().asFile
+val verifierScriptFumee = rootProject.file("scripts/verifier-fumee.sh")
+val verifierFumee = tasks.register<Exec>("verifierFumee") {
+    description = "Vérifie que la fumée a joué au moins un test, sans échec (scripts/verifier-fumee.sh)."
+    commandLine("bash", verifierScriptFumee.path, rapportsFumee.path)
+}
+val effacerRapportFumee = tasks.register<Delete>("effacerRapportFumee") { delete(rapportsFumee) }
+tasks.matching { it.name == "connectedFumeeAndroidTest" }.configureEach {
+    dependsOn(effacerRapportFumee)
+    finalizedBy(verifierFumee)
+}
