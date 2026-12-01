@@ -130,3 +130,17 @@ Rien de ce qui précède n'est effacé ; ceci remplace le « Provisoire » de la
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-01 (Pascal, mission 135) — le seuil de 30 m est retenu
+
+Rien de ce qui précède n'est effacé ; ceci remplace le « provisoire » de la rubrique du 2026-10-29 (« Seuil de 30 m
+(G1) »).
+
+- **Décision de Pascal (2026-11-25)** : le seuil « centre éloigné » de **30 m est retenu** ; il n'est plus provisoire.
+  Elle nous revient par le brief de nemeton `specs/brief-ramulus-deperis-v1-retour.md` (§ 3, point 2).
+- Le motif reste `centre_eloigne`, et le contrôle reste un **signal sans blocage** (verdict `signale`). Le texte du
+  message dit « seuil 30 m ».
+- La mesure de Pascal (5 relevés du même piquet sous couvert) n'est plus une condition de ce seuil.
+- Le cas commun `fixtures/echange/S2-centre-eloigne/` porte encore « ADR 0004 (30 m, provisoire) » dans sa `source` :
+  il n'est pas corrigé ici (copie partagée avec nemeton, vérifiée par empreinte ; une nouvelle version se recopie sur
+  brief).

@@ -88,3 +88,29 @@ voyage dans une tournée et une couche à part.
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-01 (mission 135) — le retour de nemeton sur `deperis-v1`
+
+Rien de ce qui précède n'est effacé ; ceci enregistre la réponse de nemeton au brief
+`pilotage/briefs/vers-nemeton/2026-10-28-ramulus-tournee-deperis.md`. Source : brief de nemeton
+`specs/brief-ramulus-deperis-v1-retour.md` (2026-11-25, § 1 à 3 ; livré par nemeton #703, mission 061).
+
+- **Lecture et écriture.** `creer_tournee_deperis()` écrit le `deperis.gpkg` de départ (première notation ou
+  contre-notation) ; `importer_deperis()` importe le `.zip` rendu : verdict `accepte` / `signale` / `refuse`, motifs du
+  catalogue du format, tout ou rien, rejouable sans doublon (union sur l'`uuid`).
+- **Copie du format.** nemeton copie le schéma `deperis-v1` et les cas communs de `fixtures/echange/` sans les éditer,
+  avec empreintes SHA-256 vérifiées par un test (dernier commit touchant schéma ou cas : `91f6d94`). Une nouvelle
+  version du format se recopie sur brief de Ramulus, jamais à la main.
+- **T2 sauté** : c'est un cas de saisie (`enregistrement`), qui relève de Ramulus ; nemeton rejoue les 38 autres.
+- **GeoPackage écrit par RSQLite**, non par GDAL (GDAL déclare `MEDIUMINT` pour les entiers 32 bits, que le schéma
+  refuse) ; GDAL relit le fichier sans difficulté.
+- **Conflit d'`uuid` entre paquets : signalement, pas refus.** La ligne en conflit est écartée des deux côtés et
+  rendue dans `conflits` (`uuid_contenu_different`). Pour un conflit sur un centre, la placette est gardée avec ses
+  notes mais sans centre, jusqu'à ce qu'on dise quel centre fait foi.
+- **Délai de contre-notation : aucun** (décision de Pascal, 2026-11-25) : `tournee.delai_contre_notation_jours` reste
+  vide.
+- **Graine du tirage des 5 %** dérivée du `code` de tournée (7 premiers chiffres hexadécimaux du SHA-256 du code, lus
+  comme entier) : elle se recalcule depuis `code_tournee`, déjà écrit ; aucune colonne ajoutée.
+- **Seuil « centre éloigné » : 30 m, retenu** (voir l'ajout du 2026-12-01 de l'ADR 0004).
+- **Rien n'est demandé à Ramulus** : ni code, ni changement de schéma, ni nouveau cas commun.
+- Limite connue : aucune note DEPERIS réelle n'a servi aux essais de nemeton (cas communs et jeux `synth_`).
