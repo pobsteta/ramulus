@@ -166,3 +166,18 @@ Relevé du 2026-12-01, lignes vérifiées une à une ; rien n'est corrigé par l
   - `fixtures/echange/README.md`, l. 46 : 15 jours « valeur provisoire » dans les exemples.
 - Les fichiers de `fixtures/echange/` et le schéma sont des copies partagées avec nemeton (empreintes) : leur correction
   passe par un brief et une nouvelle version du format. Le code Kotlin demande une mission avec tests.
+
+### Note du 2026-12-01 (mission 137) : le « Reste à faire » est fait
+
+Sur les décisions de Pascal du 2026-11-25, confirmées le 2026-12-01 (seuil de 30 m retenu ; aucun délai de contre-notation ;
+mesure des 5 relevés levée), la mission 137 a repris le relevé ci-dessus, ligne à ligne. Rien n'est effacé : le relevé reste
+écrit plus haut.
+
+- Fait : le mot « provisoire » du seuil de 30 m ôté de `Controle.kt` (l. 26 et message, qui dit désormais « seuil 30 m »),
+  `CentreGnss.kt`, `ReleverLeCentre.kt`, `Reglages.kt`, `deperis_v1.py`, `generer.py` et `S2-centre-eloigne/attendu.json`
+  (« 30 m, retenu »). La valeur de 30 m et le motif `centre_eloigne` n'ont pas changé.
+- Fait : `delai_contre_notation_jours` vide dans les exemples (`generer.py`), `docs/formats/deperis-v1.md` (l. 92) et
+  `fixtures/echange/README.md` ; les cas communs sont régénérés par le générateur du dépôt.
+- Les copies partagées avec nemeton sont recopiées sur le brief `pilotage/briefs/vers-nemeton/2026-12-01-recopie-cas-deperis.md`.
+- Pas fait, laissé à Pascal : d'autres lignes disent encore « provisoire » ou « non tranché » pour le seuil ou le délai
+  (voir le rendu de la mission 137) ; elles n'étaient pas dans le relevé.

@@ -38,8 +38,8 @@ data class CentreReleve(
 data class EcartAuPointPrevu(val metres: Double, val signale: Boolean) {
     companion object {
         /**
-         * Seuil du signal `centre_eloigne`, en mètres. **Valeur provisoire** (ADR 0004, décision G1) : Pascal la
-         * mesure par 5 relevés d'un même piquet sous couvert ; gel avant la première campagne. Strictement
+         * Seuil du signal `centre_eloigne`, en mètres. **Valeur retenue** par Pascal (ADR 0004, décision G1 ; 2026-11-25,
+         * confirmée le 2026-12-01) ; la mesure par 5 relevés d'un même piquet sous couvert est levée. Strictement
          * supérieur : un écart d'exactement 30 m n'est pas signalé.
          */
         const val SEUIL_PROVISOIRE_M = 30.0

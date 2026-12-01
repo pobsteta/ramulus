@@ -23,7 +23,7 @@ internal class Resultat(val statut: String, val motifs: List<String>, val messag
  */
 internal object Controle {
     const val MOTIF_CONFLIT = "uuid_contenu_different"
-    const val SEUIL_CENTRE_ELOIGNE_M = 30.0 // PROVISOIRE : proposé par l'ADR 0004, non tranché par Pascal
+    const val SEUIL_CENTRE_ELOIGNE_M = 30.0 // retenu par Pascal (2026-11-25, confirmé le 2026-12-01), ADR 0004
     private val TABLES_NOTES = listOf("notations", "contre_notations")
 
     /** Ce que Ramulus peut modifier dans ce que Nemeton a écrit (ADR 0003 § 2-3). */
@@ -138,7 +138,7 @@ internal object Controle {
                 if (i in horsFrance || p == null || gc == null || gp == null) continue
                 val d = hypot(gc.first - gp.first, gc.second - gp.second)
                 if (d > SEUIL_CENTRE_ELOIGNE_M) {
-                    ajouter("centre_eloigne", "centres : ${c["plot_id"]} à ${"%.1f".format(d)} m du point prévu (seuil provisoire ${SEUIL_CENTRE_ELOIGNE_M.toInt()} m)")
+                    ajouter("centre_eloigne", "centres : ${c["plot_id"]} à ${"%.1f".format(d)} m du point prévu (seuil ${SEUIL_CENTRE_ELOIGNE_M.toInt()} m)")
                 }
             }
         }

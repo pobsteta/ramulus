@@ -89,7 +89,7 @@ sauvegarde que seul Ramulus relit, `deperis.gpkg` passe d'un logiciel à l'autre
 | `nature` | TEXT | Nemeton | `premiere` ou `contre_notation` (Q5) |
 | `prepare_le` | DATETIME | Nemeton | |
 | `version_nemeton` | TEXT | Nemeton | non vide |
-| `delai_contre_notation_jours` | INTEGER | Nemeton | délai maximal entre les deux passages, en jours, ≥ 1 ou vide. **Valeur provisoire** : non fixée par Pascal, gel avant la publication du format (fiche 002, Q6) ; aucun contrôle n'en dépend en v1 |
+| `delai_contre_notation_jours` | INTEGER | Nemeton | délai maximal entre les deux passages, en jours, ≥ 1 ou vide. **Vide par décision de Pascal** (2026-11-25, confirmée le 2026-12-01) : aucun délai de contre-notation ; les exemples l'écrivent vide, et un fichier qui en renseigne un reste lu (fiche 002, Q6) ; aucun contrôle n'en dépend en v1 |
 | `operateur` | TEXT | Ramulus | **l'opérateur qui rend** ; vide à la préparation (Q4) |
 | `version_ramulus` | TEXT | Ramulus | vide à la préparation |
 

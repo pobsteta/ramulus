@@ -37,7 +37,7 @@ USER_VERSION_1_4 = 10400  # OGC 12-128r19 (1.4) ; GDAL écrit 10400 (exemple de 
 EMPRISE_2154_LONLAT = (-9.86, 41.15, 10.38, 51.56)
 
 # Seuil d'écart entre le centre relevé et le point prévu au-delà duquel le centre est signalé (ADR 0004).
-# Valeur PROVISOIRE proposée à Pascal, non tranchée.
+# Valeur retenue par Pascal (2026-11-25, confirmée le 2026-12-01).
 SEUIL_CENTRE_ELOIGNE_M = 30.0
 
 TABLES_NOTES = ("notations", "contre_notations")
@@ -565,7 +565,7 @@ def controler(paquet: Paquet, depart: Paquet | None = None, schema: dict | None 
             d = distance_m(c["geom"], p["geom"])
             if d > SEUIL_CENTRE_ELOIGNE_M:
                 ajouter("centre_eloigne", f"centres : {c['plot_id']} à {d:.1f} m du point prévu "
-                                          f"(seuil provisoire {SEUIL_CENTRE_ELOIGNE_M:.0f} m)")
+                                          f"(seuil {SEUIL_CENTRE_ELOIGNE_M:.0f} m)")
 
     # Tous les textes en Unicode NFC (Pascal, 2026-10-28) : noms de tables et de colonnes, valeurs.
     for message in textes_non_nfc(inst):
