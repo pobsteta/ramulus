@@ -130,3 +130,39 @@ Rien de ce qui précède n'est effacé ; ceci remplace le « Provisoire » de la
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-01 (mission 135 ; décision de Pascal du 2026-11-25) — le seuil de 30 m est retenu
+
+Rien de ce qui précède n'est effacé ; ceci remplace le « provisoire » de la rubrique « Ajout du 2026-10-28 »
+(puce « Seuil de 30 m (G1) »).
+
+- **Décision de Pascal (2026-11-25)** : le seuil « centre éloigné » de **30 m est retenu** ; il n'est plus provisoire.
+  Elle nous revient par le brief de nemeton `specs/brief-ramulus-deperis-v1-retour.md` (§ 3, point 2).
+- Le motif reste `centre_eloigne`, et le contrôle reste un **signal sans blocage** (verdict `signale`). Le texte du
+  message **de nemeton** dit « seuil 30 m » ; celui du contrôleur de Ramulus dit encore « seuil provisoire »
+  (`core/src/main/kotlin/io/github/pobsteta/ramulus/core/echange/Controle.kt`, l. 141, et la constante l. 26).
+- Déduction de l'archiviste, à confirmer par Pascal : la mesure prévue (5 relevés du même piquet sous couvert, avec le
+  téléphone de l'opérateur) ne serait plus une condition de ce seuil. Le brief de nemeton ne le dit pas.
+- Le cas commun `fixtures/echange/S2-centre-eloigne/` porte encore « ADR 0004 (30 m, provisoire) » dans sa `source` :
+  il n'est pas corrigé ici (copie partagée avec nemeton, vérifiée par empreinte ; une nouvelle version se recopie sur
+  brief).
+
+### Reste à faire (mission de suivi)
+
+Relevé du 2026-12-01, lignes vérifiées une à une ; rien n'est corrigé par la mission 135.
+
+- Seuil de 30 m encore dit « provisoire » :
+  - `fixtures/echange/S2-centre-eloigne/attendu.json`, l. 4 (`source`) ;
+  - `fixtures/echange/generer.py`, l. 583 (même texte, générateur de S2) ;
+  - `fixtures/echange/deperis_v1.py`, l. 568 (« seuil provisoire … m » dans le message) ;
+  - `core/src/main/kotlin/io/github/pobsteta/ramulus/core/echange/Controle.kt`, l. 26 (constante « PROVISOIRE ») et
+    l. 141 (message) ;
+  - `core/src/main/kotlin/io/github/pobsteta/ramulus/core/gnss/CentreGnss.kt`, l. 41 (« Valeur provisoire (ADR 0004,
+    décision G1) ») ;
+  - `app/src/main/kotlin/io/github/pobsteta/ramulus/gnss/ReleverLeCentre.kt`, l. 38 (« 30 m par défaut, provisoire ») ;
+  - `app/src/main/kotlin/io/github/pobsteta/ramulus/accueil/Reglages.kt`, l. 41 (« Valeurs provisoires » de 007).
+- Délai de contre-notation (Pascal, 2026-11-25 : aucun, champ vide) :
+  - `docs/formats/deperis-v1.md`, l. 92 : « Valeur provisoire : non fixée par Pascal » ;
+  - `fixtures/echange/README.md`, l. 46 : 15 jours « valeur provisoire » dans les exemples.
+- Les fichiers de `fixtures/echange/` et le schéma sont des copies partagées avec nemeton (empreintes) : leur correction
+  passe par un brief et une nouvelle version du format. Le code Kotlin demande une mission avec tests.
