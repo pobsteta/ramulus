@@ -5,8 +5,9 @@
 - **Source de vérité :** `fixtures/echange/` de Ramulus. Ce brief **renvoie** aux fichiers et ne les recopie pas : en cas
   de désaccord, ce sont eux qui font foi.
 - **Commit d'origine :** Ramulus, `d90186471239ba463322f89589db4ff3ae6434e9` (reprise 1 ; cas régénérés au commit `ab564697f07421197516955107ed4df35c91373a`, inchangés depuis) (branche `claude/intelligent-clarke-z0ja2p`,
-  repartie de `main` dc1caa6). À confirmer par le SHA de fusion une fois la PR fusionnée (Pascal, porte n° 3).
-- **État :** brouillon, à envoyer par Pascal **après la fusion** de la mission 137.
+  repartie de `main` dc1caa6). **Fusionné** dans `main` de Ramulus au commit `da2bd675069a9dbe63808391d9e1310271977d95`
+  (PR #28, 2026-12-02, sur l'accord de Pascal) ; les cas de `fixtures/` y sont identiques à ceux de `ab56469`.
+- **État :** prêt à envoyer (mission 137 fusionnée le 2026-12-02) ; Pascal le dépose dans `~/dev/briefs/vers-nemeton/`.
 
 ## Ce qui change, et pourquoi
 
