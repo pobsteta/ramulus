@@ -194,3 +194,11 @@ Pascal a décidé de **tout aligner** (2026-12-02). Rien n'est effacé : la note
   `NB_MESURES_PROVISOIRE` devient `NB_MESURES_PAR_DEFAUT`.
 - **Reste provisoire** (non décidé par Pascal, donc gardé dit tel) : le nombre de mesures moyennées (10), les seuils des
   photos (mission 008) et PV1 (2 à 4 photos). L'écran Paramètres le dit.
+
+### Note du 2026-12-02 (mission 137, reprise 2) : `version_schema` reste à 1
+
+Les notes précédentes parlent d'une « nouvelle version du format » pour les copies partagées avec nemeton. Décision de
+Pascal (2026-12-02) : on **garde `version_schema = 1`**. Les champs ajoutés sont facultatifs et les anciens lecteurs restent
+valides ; le format n'est donc pas versionné à nouveau. Seules les copies partagées sont recopiées (brief vers nemeton).
+Rien n'est effacé : les notes ci-dessus restent écrites. `docs/formats/deperis-v1.md` (l. 69, 87) et le schéma disent déjà
+« 1 pour ce format » : rien de contraire.

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import io.github.pobsteta.ramulus.core.gnss.CollecteCentre.Companion.NB_MESURES_PAR_DEFAUT
 import io.github.pobsteta.ramulus.tournee.EtatTournee
 import io.github.pobsteta.ramulus.tournee.TourneeViewModel
 import io.github.pobsteta.ramulus.ui.BandeauCompact
@@ -85,11 +86,11 @@ fun EcranParametres(vm: TourneeViewModel, etat: EtatTournee, reglages: ReglagesR
 
             Section("GNSS")
             Text(
-                "Seuil de 30 m retenu par Pascal. Le nombre de mesures moyennées (10) reste une valeur provisoire de la mission 007.",
+                "Seuil de 30 m retenu par Pascal. Le nombre de mesures moyennées ($NB_MESURES_PAR_DEFAUT) reste une valeur provisoire de la mission 007.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Reglette("Mesures moyennées", "${reglages.nbMesuresGnss}", "10 par défaut",
+            Reglette("Mesures moyennées", "${reglages.nbMesuresGnss}", "$NB_MESURES_PAR_DEFAUT par défaut",
                 onMoins = { reglages.definirNbMesures(reglages.nbMesuresGnss - 1) },
                 onPlus = { reglages.definirNbMesures(reglages.nbMesuresGnss + 1) })
             Reglette("Écart au point prévu", "${reglages.seuilEcartM} m", "30 m par défaut ; au-delà, un signal",
