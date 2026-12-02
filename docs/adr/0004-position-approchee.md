@@ -181,3 +181,16 @@ mesure des 5 relevés levée), la mission 137 a repris le relevé ci-dessus, lig
 - Les copies partagées avec nemeton sont recopiées sur le brief `pilotage/briefs/vers-nemeton/2026-12-01-recopie-cas-deperis.md`.
 - Pas fait, laissé à Pascal : d'autres lignes disent encore « provisoire » ou « non tranché » pour le seuil ou le délai
   (voir le rendu de la mission 137) ; elles n'étaient pas dans le relevé.
+
+### Note du 2026-12-02 (mission 137, reprise 1) : les restes sont alignés
+
+Pascal a décidé de **tout aligner** (2026-12-02). Rien n'est effacé : la note du 2026-12-01 ci-dessus reste écrite.
+
+- Fait : « provisoire » et « non tranché » ôtés partout où ils portaient sur le seuil de 30 m, le délai de contre-notation ou
+  la mesure des 5 relevés : `docs/formats/deperis-v1.md` (l. 15, 131, 299, 327), `docs/formats/deperis-v1.schema.json`
+  (deux `description`, aucune structure), `docs/referentiels/gnss-telephone.yaml` et `regles-missions.csv` (source : décisions
+  de Pascal des 2026-11-25 et 2026-12-01), et l'écran Paramètres (`EcranParametres.kt`).
+- Constantes renommées, usages et tests compris : `SEUIL_PROVISOIRE_M` devient `SEUIL_CENTRE_ELOIGNE_M`,
+  `NB_MESURES_PROVISOIRE` devient `NB_MESURES_PAR_DEFAUT`.
+- **Reste provisoire** (non décidé par Pascal, donc gardé dit tel) : le nombre de mesures moyennées (10), les seuils des
+  photos (mission 008) et PV1 (2 à 4 photos). L'écran Paramètres le dit.

@@ -4,14 +4,15 @@
 - **Cible :** Nemeton (paquet R) : sa copie des cas communs, vérifiée par empreinte, ne change que sur ce brief
 - **Source de vérité :** `fixtures/echange/` de Ramulus. Ce brief **renvoie** aux fichiers et ne les recopie pas : en cas
   de désaccord, ce sont eux qui font foi.
-- **Commit d'origine :** Ramulus, `ab564697f07421197516955107ed4df35c91373a` (branche `claude/intelligent-clarke-z0ja2p`,
+- **Commit d'origine :** Ramulus, `d90186471239ba463322f89589db4ff3ae6434e9` (reprise 1 ; cas régénérés au commit `ab564697f07421197516955107ed4df35c91373a`, inchangés depuis) (branche `claude/intelligent-clarke-z0ja2p`,
   repartie de `main` dc1caa6). À confirmer par le SHA de fusion une fois la PR fusionnée (Pascal, porte n° 3).
 - **État :** brouillon, à envoyer par Pascal **après la fusion** de la mission 137.
 
 ## Ce qui change, et pourquoi
 
-Rien ne change dans le format : ni le schéma, ni les motifs, ni la valeur de 30 m. Deux décisions de Pascal
-atteignent les cas d'exemple :
+Rien ne change dans la **structure** du format : ni les colonnes, ni les contraintes, ni les motifs, ni la valeur de
+30 m, ni `version_schema` (reste 1). Seules deux `description` du schéma changent (voir « Le schéma »). Deux décisions de
+Pascal atteignent les cas d'exemple :
 
 1. **Délai de contre-notation : aucun.** `tournee.delai_contre_notation_jours` est **vide** (`null` dans les
    instantanés) dans les exemples, comme l'écrit Nemeton. Avant : 15, « valeur provisoire ». Un fichier qui renseigne un
@@ -36,6 +37,18 @@ atteignent les cas d'exemple :
   Les empreintes des `.gpkg` et `.zip` ci-dessous sont celles produites par Python 3.13.18 et SQLite 3.53.1 ;
   celles des `*.instantane.json` et de `attendu.json` ne dépendent d'aucune bibliothèque et font foi.
 - Rejouer les cas : les verdicts attendus ne changent pas.
+
+## Le schéma (copie partagée, ADR 0003 § 7)
+
+`docs/formats/deperis-v1.schema.json` : **deux `description` seulement** changent (motif `centre_eloigne` : « seuil de
+30 m retenu par Pascal » au lieu de « provisoire, non tranché » ; colonne `delai_contre_notation_jours` : « vide par
+décision de Pascal ; une valeur renseignée reste lue » au lieu de « valeur provisoire »). Aucune structure, aucun type,
+aucune contrainte ne change.
+
+| fichier | SHA-256 |
+|---|---|
+| `deperis-v1.schema.json` (avant) | `ac3f778d023008ed59ab1f05a1a70a260107c664cdc204e3b9593ad3081c8827` |
+| `deperis-v1.schema.json` (après) | `7d0511628b4e0e6306ddd845469042940b685241c03a59fd1a4ef480e2ba235b` |
 
 ## Les nouvelles empreintes (SHA-256)
 
