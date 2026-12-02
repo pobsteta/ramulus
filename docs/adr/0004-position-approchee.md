@@ -166,3 +166,39 @@ Relevé du 2026-12-01, lignes vérifiées une à une ; rien n'est corrigé par l
   - `fixtures/echange/README.md`, l. 46 : 15 jours « valeur provisoire » dans les exemples.
 - Les fichiers de `fixtures/echange/` et le schéma sont des copies partagées avec nemeton (empreintes) : leur correction
   passe par un brief et une nouvelle version du format. Le code Kotlin demande une mission avec tests.
+
+### Note du 2026-12-01 (mission 137) : le « Reste à faire » est fait
+
+Sur les décisions de Pascal du 2026-11-25, confirmées le 2026-12-01 (seuil de 30 m retenu ; aucun délai de contre-notation ;
+mesure des 5 relevés levée), la mission 137 a repris le relevé ci-dessus, ligne à ligne. Rien n'est effacé : le relevé reste
+écrit plus haut.
+
+- Fait : le mot « provisoire » du seuil de 30 m ôté de `Controle.kt` (l. 26 et message, qui dit désormais « seuil 30 m »),
+  `CentreGnss.kt`, `ReleverLeCentre.kt`, `Reglages.kt`, `deperis_v1.py`, `generer.py` et `S2-centre-eloigne/attendu.json`
+  (« 30 m, retenu »). La valeur de 30 m et le motif `centre_eloigne` n'ont pas changé.
+- Fait : `delai_contre_notation_jours` vide dans les exemples (`generer.py`), `docs/formats/deperis-v1.md` (l. 92) et
+  `fixtures/echange/README.md` ; les cas communs sont régénérés par le générateur du dépôt.
+- Les copies partagées avec nemeton sont recopiées sur le brief `pilotage/briefs/vers-nemeton/2026-12-01-recopie-cas-deperis.md`.
+- Pas fait, laissé à Pascal : d'autres lignes disent encore « provisoire » ou « non tranché » pour le seuil ou le délai
+  (voir le rendu de la mission 137) ; elles n'étaient pas dans le relevé.
+
+### Note du 2026-12-02 (mission 137, reprise 1) : les restes sont alignés
+
+Pascal a décidé de **tout aligner** (2026-12-02). Rien n'est effacé : la note du 2026-12-01 ci-dessus reste écrite.
+
+- Fait : « provisoire » et « non tranché » ôtés partout où ils portaient sur le seuil de 30 m, le délai de contre-notation ou
+  la mesure des 5 relevés : `docs/formats/deperis-v1.md` (l. 15, 131, 299, 327), `docs/formats/deperis-v1.schema.json`
+  (deux `description`, aucune structure), `docs/referentiels/gnss-telephone.yaml` et `regles-missions.csv` (source : décisions
+  de Pascal des 2026-11-25 et 2026-12-01), et l'écran Paramètres (`EcranParametres.kt`).
+- Constantes renommées, usages et tests compris : `SEUIL_PROVISOIRE_M` devient `SEUIL_CENTRE_ELOIGNE_M`,
+  `NB_MESURES_PROVISOIRE` devient `NB_MESURES_PAR_DEFAUT`.
+- **Reste provisoire** (non décidé par Pascal, donc gardé dit tel) : le nombre de mesures moyennées (10), les seuils des
+  photos (mission 008) et PV1 (2 à 4 photos). L'écran Paramètres le dit.
+
+### Note du 2026-12-02 (mission 137, reprise 2) : `version_schema` reste à 1
+
+Les notes précédentes parlent d'une « nouvelle version du format » pour les copies partagées avec nemeton. Décision de
+Pascal (2026-12-02) : on **garde `version_schema = 1`**. Les champs ajoutés sont facultatifs et les anciens lecteurs restent
+valides ; le format n'est donc pas versionné à nouveau. Seules les copies partagées sont recopiées (brief vers nemeton).
+Rien n'est effacé : les notes ci-dessus restent écrites. `docs/formats/deperis-v1.md` (l. 69, 87) et le schéma disent déjà
+« 1 pour ce format » : rien de contraire.

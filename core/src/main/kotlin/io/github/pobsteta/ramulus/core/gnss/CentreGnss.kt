@@ -38,15 +38,15 @@ data class CentreReleve(
 data class EcartAuPointPrevu(val metres: Double, val signale: Boolean) {
     companion object {
         /**
-         * Seuil du signal `centre_eloigne`, en mètres. **Valeur provisoire** (ADR 0004, décision G1) : Pascal la
-         * mesure par 5 relevés d'un même piquet sous couvert ; gel avant la première campagne. Strictement
+         * Seuil du signal `centre_eloigne`, en mètres. **Valeur retenue** par Pascal (ADR 0004, décision G1 ; 2026-11-25,
+         * confirmée le 2026-12-01) ; la mesure par 5 relevés d'un même piquet sous couvert est levée. Strictement
          * supérieur : un écart d'exactement 30 m n'est pas signalé.
          */
-        const val SEUIL_PROVISOIRE_M = 30.0
+        const val SEUIL_CENTRE_ELOIGNE_M = 30.0
 
         fun entre(centre: PointLambert93, prevu: PointLambert93): EcartAuPointPrevu {
             val d = centre.distanceA(prevu)
-            return EcartAuPointPrevu(d, d > SEUIL_PROVISOIRE_M)
+            return EcartAuPointPrevu(d, d > SEUIL_CENTRE_ELOIGNE_M)
         }
     }
 }
@@ -89,10 +89,9 @@ object MoyenneGnss {
 
 /**
  * Collecte des mesures d'un relevé. [nbCible] = 10 mesures à 1 Hz : **valeur provisoire nommée** (Surculus ne
- * fixe qu'une « position moyennée quelques secondes », ADR 0003 l. 54) ; gel avant la première campagne, avec le
- * seuil de 30 m. L'opérateur peut valider avant la cible (au moins une mesure) : le décompte est alors affiché.
+ * fixe qu'une « position moyennée quelques secondes », ADR 0003 l. 54) ; seul le seuil de 30 m est retenu par Pascal. L'opérateur peut valider avant la cible (au moins une mesure) : le décompte est alors affiché.
  */
-class CollecteCentre(val nbCible: Int = NB_MESURES_PROVISOIRE) {
+class CollecteCentre(val nbCible: Int = NB_MESURES_PAR_DEFAUT) {
     private val mesures = mutableListOf<MesureGnss>()
 
     init {
@@ -110,6 +109,6 @@ class CollecteCentre(val nbCible: Int = NB_MESURES_PROVISOIRE) {
     fun resultat(): ResultatReleve = MoyenneGnss.moyenner(mesures.toList())
 
     companion object {
-        const val NB_MESURES_PROVISOIRE = 10
+        const val NB_MESURES_PAR_DEFAUT = 10
     }
 }

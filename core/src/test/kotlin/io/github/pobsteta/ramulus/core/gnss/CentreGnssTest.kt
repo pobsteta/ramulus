@@ -108,8 +108,8 @@ class CentreGnssTest {
     }
 
     @Test
-    fun `le seuil est le seuil provisoire de 30 m`() {
-        assertEquals(30.0, EcartAuPointPrevu.SEUIL_PROVISOIRE_M)
+    fun `le seuil est le seuil retenu de 30 m`() {
+        assertEquals(30.0, EcartAuPointPrevu.SEUIL_CENTRE_ELOIGNE_M)
     }
 
     @Test
