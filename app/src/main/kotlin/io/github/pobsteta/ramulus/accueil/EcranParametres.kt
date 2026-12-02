@@ -85,7 +85,7 @@ fun EcranParametres(vm: TourneeViewModel, etat: EtatTournee, reglages: ReglagesR
 
             Section("GNSS")
             Text(
-                "Valeurs provisoires de la mission 007, à mesurer sur le terrain avant la première campagne.",
+                "Seuil de 30 m retenu par Pascal. Le nombre de mesures moyennées (10) reste une valeur provisoire de la mission 007.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

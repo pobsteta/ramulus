@@ -99,7 +99,7 @@ class ReglagesRamulus(private val magasin: MagasinReglages) {
         const val CLE_SEUIL = "gnss_seuil_m"
         const val CLE_SAUVEGARDE = "derniere_sauvegarde_ms"
 
-        const val MESURES_PAR_DEFAUT = CollecteCentre.NB_MESURES_PROVISOIRE
+        const val MESURES_PAR_DEFAUT = CollecteCentre.NB_MESURES_PAR_DEFAUT
         const val MESURES_MIN = 1
         const val MESURES_MAX = 60
         const val SEUIL_PAR_DEFAUT_M = 30
