@@ -133,6 +133,7 @@ fun EcranPhoto(vm: TourneeViewModel, plotId: String, fini: () -> Unit) {
             Button(
                 onClick = {
                     val tour = suivi.commence()
+                    val cible = c.ciblePhoto() // l'arbre est fixé ici, au toucher, pas à la fin de la capture (mission 350)
                     capture.takePicture(
                         executeur,
                         object : ImageCapture.OnImageCapturedCallback() {
@@ -140,7 +141,7 @@ fun EcranPhoto(vm: TourneeViewModel, plotId: String, fini: () -> Unit) {
                                 // Fil de la caméra : le traitement s'y fait ; l'état n'est écrit que sur le fil principal.
                                 val verdict: String? = try {
                                     val prise = PriseDeVue.traiter(image)
-                                    vm.enArriere { c.ajouterPhoto(prise.jpeg, prise.signalements) }
+                                    vm.enArriere { c.ajouterPhoto(prise.jpeg, prise.signalements, cible) }
                                     null
                                 } catch (e: Throwable) {
                                     "Photo non gardée : ${e.message ?: e.javaClass.simpleName}"

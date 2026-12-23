@@ -71,6 +71,8 @@ data class ArbreEnCours(
     val photosAnciennes: List<String> = emptyList(),
     /** Vue de la note corrigée que la prochaine photo reprendra (numéro à partir de 1), ou `null`. */
     val vueAReprendre: Int? = null,
+    /** Identité de cet arbre en cours (mission 350) : neuve à chaque arbre ouvert, conservée par les copies. */
+    val jeton: Long = prochainJeton(),
 ) {
     /** Combien de vues portera la note : celles de la note corrigée (gardées ou reprises), puis les ajoutées. */
     val nbPhotos: Int get() = photosAnciennes.size + photos.count { it.reprendVue == null }
@@ -82,6 +84,12 @@ data class ArbreEnCours(
     val classe: Classe? get() = if (mb != null && second != null) Abaque.classe(mb, second) else null
     val complet: Boolean get() = essence != null && mb != null && second != null
 }
+
+private val jetons = java.util.concurrent.atomic.AtomicLong()
+private fun prochainJeton(): Long = jetons.incrementAndGet()
+
+/** L'arbre visé au toucher de « Prendre la photo » : la photo ne se range que sur lui (mission 350). */
+data class CiblePhoto(val plotId: String, val jeton: Long)
 
 /** Une tournée déjà copiée sur l'appareil, à reprendre. */
 data class TourneeEnCours(val code: String, val nature: String, val nbPlacettes: Int, val nbNotees: Int, val rendue: Boolean = false)
@@ -274,8 +282,20 @@ class ControleurTournee(
      * il est retiré ici). Elle reste en attente, privée à l'application : elle reçoit son nom à l'enregistrement de
      * l'arbre. Au-delà du maximum du régime, la photo est refusée avec un mot, sans effet sur la note.
      */
-    fun ajouterPhoto(jpeg: ByteArray, signalements: List<SignalementImage>): Boolean {
+    /** L'arbre en cours, à relever au toucher de « Prendre la photo » et à redonner à [ajouterPhoto]. */
+    fun ciblePhoto(): CiblePhoto? = (etat.ecran as? Ecran.Arbres)?.let { CiblePhoto(it.plotId, etat.arbre.jeton) }
+
+    /**
+     * Range une photo sur l'arbre en cours. Avec [cible] (relevée au toucher), la photo n'est rangée que si cet arbre est
+     * encore l'arbre en cours : sinon (arbre déjà enregistré ou abandonné, capture tardive) elle n'est pas gardée et
+     * l'opérateur le lit, plutôt que de fausser la note de l'arbre suivant.
+     */
+    fun ajouterPhoto(jpeg: ByteArray, signalements: List<SignalementImage>, cible: CiblePhoto? = null): Boolean {
         val ecran = etat.ecran as? Ecran.Arbres ?: return false
+        if (cible != null && (cible.plotId != ecran.plotId || cible.jeton != etat.arbre.jeton)) {
+            maj { copy(erreur = "Photo non gardée : elle visait l'arbre précédent, déjà quitté. Reprenez-la sur l'arbre voulu.") }
+            return false
+        }
         val t = etat.tournee ?: return false
         val regime = regimePhotos(ecran.plotId)
         val reprise = etat.arbre.vueAReprendre

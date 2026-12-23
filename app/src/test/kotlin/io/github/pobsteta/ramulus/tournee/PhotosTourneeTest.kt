@@ -263,4 +263,51 @@ class PhotosTourneeTest {
             assertEquals(listOf("photos/${uuid}_1.jpg"), photos)
         }
     }
+
+    // --- Mission 350 : la photo se range sur l'arbre du toucher --------------------------------------------------------
+
+    @Test
+    fun `une capture lancee sur l'arbre 1 et finie apres l'arbre 2 n'est pas rangee sur l'arbre 2`() {
+        val c = ouvrir()
+        saisir(c, "1")
+        val cible = c.ciblePhoto()!! // toucher de « Prendre la photo » sur l'arbre 1
+        c.enregistrerArbre() // l'opérateur passe à l'arbre 2 avant la fin de la capture
+        assertFalse(c.ajouterPhoto(jpeg(1), emptyList(), cible), "la capture tardive vise l'arbre 1, déjà quitté")
+        assertTrue(c.etat.arbre.photos.isEmpty(), "rien sur l'arbre 2")
+        assertTrue(c.etat.erreur!!.contains("arbre précédent"))
+        saisir(c, "2")
+        c.enregistrerArbre()
+        assertTrue(journal.saisies.none { it.first == "photo" }, "aucune photo n'a été rangée sur un arbre")
+    }
+
+    @Test
+    fun `contre-epreuve, sans cible, la photo tardive se rangeait sur l'arbre suivant`() {
+        val c = ouvrir()
+        saisir(c, "1")
+        c.enregistrerArbre()
+        assertTrue(c.ajouterPhoto(jpeg(1), emptyList()), "ancien comportement : l'arbre 2 reçoit la photo de l'arbre 1")
+        assertEquals(1, c.etat.arbre.photos.size)
+    }
+
+    @Test
+    fun `une capture finie apres une rotation se range sur l'arbre du toucher`() {
+        val c = ouvrir()
+        saisir(c, "1")
+        val cible = c.ciblePhoto()!!
+        // La rotation recrée l'écran, pas l'arbre : la cible relevée avant reste la bonne.
+        assertEquals(cible, c.ciblePhoto())
+        assertTrue(c.ajouterPhoto(jpeg(1), emptyList(), cible))
+        assertEquals(1, c.etat.arbre.photos.size)
+    }
+
+    @Test
+    fun `un arbre rouvert a sa propre cible et une capture de l'arbre suivant ne s'y range pas`() {
+        val c = ouvrir()
+        saisir(c, "1")
+        c.enregistrerArbre()
+        val cible2 = c.ciblePhoto()!!
+        c.rouvrirArbre(1)
+        assertFalse(c.ajouterPhoto(jpeg(1), emptyList(), cible2))
+        assertTrue(c.etat.arbre.photos.isEmpty())
+    }
 }
