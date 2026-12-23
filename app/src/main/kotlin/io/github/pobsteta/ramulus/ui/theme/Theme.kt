@@ -5,9 +5,21 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import fr.nemeton.terrain.style.Schema
+import fr.nemeton.terrain.style.Semantique
 import fr.nemeton.terrain.style.StyleTerrain
 import io.github.pobsteta.ramulus.core.deperis.Classe
 
@@ -51,7 +63,9 @@ val SchemaSombre: ColorScheme = StyleTerrain.sombre.versColorScheme(sombre = tru
 @Composable
 fun RamulusTheme(choix: ChoixTheme = ChoixTheme.SYSTEME, content: @Composable () -> Unit) {
     val sombre = choix.estSombre(isSystemInDarkTheme())
-    MaterialTheme(colorScheme = if (sombre) SchemaSombre else SchemaClair, content = content)
+    CompositionLocalProvider(LocalThemeSombre provides sombre) {
+        MaterialTheme(colorScheme = if (sombre) SchemaSombre else SchemaClair, content = content)
+    }
 }
 
 /** Couleur de chaque classe DEPERIS, du vert (A) au brun (F) ; texte blanc lisible sur chacune. */
@@ -62,4 +76,29 @@ fun couleurClasse(c: Classe): Color = when (c) {
     Classe.D -> Color(0xFFB0581A)
     Classe.E -> Color(0xFFA03E24)
     Classe.F -> Color(0xFF7A2A1F)
+}
+
+/** Vrai quand le thème en cours est le sombre (choix de Paramètres, pas seulement le système). */
+val LocalThemeSombre = staticCompositionLocalOf { false }
+
+/**
+ * « À vérifier » : l'état `alerte` de terrain-style (bb2b519), comme les autres applications de terrain — fond
+ * `alerte.conteneur`, texte `alerte.surConteneur` (jaune et noir, lisibles dans les deux thèmes). Aucune couleur propre.
+ */
+fun alerteDuTheme(sombre: Boolean): Semantique = (if (sombre) StyleTerrain.sombre else StyleTerrain.clair).alerte
+
+fun fondAVerifier(sombre: Boolean): Color = Color(alerteDuTheme(sombre).conteneur.toInt())
+fun texteAVerifier(sombre: Boolean): Color = Color(alerteDuTheme(sombre).surConteneur.toInt())
+
+/** Une mention « à vérifier » : texte sur fond `alerte.conteneur`, pas un texte coloré sur la surface. */
+@Composable
+fun AVerifierEtiquette(texte: String, modifier: Modifier = Modifier, fontSize: TextUnit = 14.sp) {
+    val sombre = LocalThemeSombre.current
+    Text(
+        texte,
+        color = texteAVerifier(sombre),
+        fontWeight = FontWeight.SemiBold,
+        fontSize = fontSize,
+        modifier = modifier.background(fondAVerifier(sombre), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
