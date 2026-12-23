@@ -1,7 +1,11 @@
 package io.github.pobsteta.ramulus.photo
 
 import io.github.pobsteta.ramulus.core.photo.RegimePhotos
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import fr.nemeton.terrain.style.StyleTerrain
+import io.github.pobsteta.ramulus.ui.theme.fondAVerifier
+import io.github.pobsteta.ramulus.ui.theme.texteAVerifier
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,13 +103,45 @@ class Finitions017Test {
         return (x + 0.05) / (y + 0.05)
     }
 
+    /** Vrai si le source écrit une mention « à vérifier » dans une couleur propre (hors thème) plutôt que par l'état `alerte`. */
+    private fun ambrePropre(source: String): Boolean =
+        "couleurAVerifier" in source || "ambreAVerifier" in source || Regex("(?i)ambre").containsMatchIn(source.replace(Regex("(?s)/\\*.*?\\*/"), ""))
+
     @Test
-    fun `l'ambre a verifier est lisible sur la surface des deux themes`() {
-        val surfaceClair = 0xFFFEF7FF.toInt()
-        val surfaceSombre = 0xFF141218.toInt()
-        val clair = io.github.pobsteta.ramulus.ui.theme.ambreAVerifier(sombre = false).toArgb()
-        val sombre = io.github.pobsteta.ramulus.ui.theme.ambreAVerifier(sombre = true).toArgb()
-        assertTrue(contraste(clair, surfaceClair) >= 4.5, "clair ${contraste(clair, surfaceClair)}")
-        assertTrue(contraste(sombre, surfaceSombre) >= 4.5, "sombre ${contraste(sombre, surfaceSombre)}")
+    fun `a verifier prend l'etat alerte de terrain-style, texte lisible sur le conteneur, en clair et en sombre`() {
+        for (sombre in listOf(false, true)) {
+            val alerte = (if (sombre) StyleTerrain.sombre else StyleTerrain.clair).alerte
+            assertEquals(Color(alerte.conteneur.toInt()), fondAVerifier(sombre), "fond, sombre=$sombre")
+            assertEquals(Color(alerte.surConteneur.toInt()), texteAVerifier(sombre), "texte, sombre=$sombre")
+            val c = contraste(texteAVerifier(sombre).toArgb(), fondAVerifier(sombre).toArgb())
+            assertTrue(c >= 4.5, "contraste $c (sombre=$sombre)")
+        }
+    }
+
+    @Test
+    fun `les ecrans disent a verifier par l'etiquette alerte et ne referencent plus l'ambre propre`() {
+        for (f in ecrans()) assertFalse(ambrePropre(f.readText()), f.name)
+        val theme = File(sources, "ui/theme/Theme.kt").readText()
+        assertFalse(ambrePropre(theme), "Theme.kt")
+        assertTrue("alerte" in theme && "conteneur" in theme && "surConteneur" in theme)
+        assertTrue(ecrans().any { "AVerifierEtiquette(" in it.readText() })
+    }
+
+    @Test
+    fun `contre-epreuve, le detecteur voit l'ambre propre et le texte colore sur la surface`() {
+        assertTrue(ambrePropre("Text(l, color = couleurAVerifier())"))
+        assertTrue(ambrePropre("val x = ambreAVerifier(sombre = true)"))
+        assertTrue(ambrePropre("val AmbreAVerifierClair = 1"))
+        assertFalse(ambrePropre("AVerifierEtiquette(l)"))
+        // texte noir sur jaune : un texte alerte.couleur sur la surface, lui, ne passerait pas le contraste en clair
+        val surface = Color(StyleTerrain.clair.surface.toInt()).toArgb()
+        assertTrue(contraste(StyleTerrain.clair.alerte.couleur.toInt(), surface) < 4.5)
+    }
+
+    @Test
+    fun `le theme sombre se transmet par CompositionLocal, faux par defaut`() {
+        val theme = File(sources, "ui/theme/Theme.kt").readText()
+        assertTrue("LocalThemeSombre provides sombre" in theme)
+        assertFalse(theme.contains("surface == SchemaSombre.surface"), "plus de devinette par comparaison de couleurs")
     }
 }

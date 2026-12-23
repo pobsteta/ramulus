@@ -42,7 +42,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import io.github.pobsteta.ramulus.core.photo.RegimePhotos
 import io.github.pobsteta.ramulus.tournee.TourneeViewModel
-import io.github.pobsteta.ramulus.ui.theme.couleurAVerifier
+import io.github.pobsteta.ramulus.ui.theme.AVerifierEtiquette
 
 /** Le rappel de convention de prise de vue (ADR 0006), montré à l'écran de prise de vue. */
 fun rappelDeConvention(regime: RegimePhotos): List<String> = buildList {
@@ -125,7 +125,7 @@ fun EcranPhoto(vm: TourneeViewModel, plotId: String, fini: () -> Unit) {
 
             val derniere = arbre.photos.lastOrNull()
             if (derniere != null) {
-                for (s in derniere.signalements) Text(PriseDeVue.enClair(s), color = couleurAVerifier(), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                for (s in derniere.signalements) AVerifierEtiquette(PriseDeVue.enClair(s), fontSize = 17.sp)
             }
             if (message != null) Text(message, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
             if (etatCourant.erreur != null) Text(etatCourant.erreur!!, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)

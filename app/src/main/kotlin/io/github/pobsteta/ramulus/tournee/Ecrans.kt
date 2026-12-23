@@ -64,7 +64,7 @@ import io.github.pobsteta.ramulus.photo.PriseDeVue
 import io.github.pobsteta.ramulus.core.photo.RegimePhotos
 import io.github.pobsteta.ramulus.photo.fourchetteDeVues
 import io.github.pobsteta.ramulus.photo.rappelDeConvention
-import io.github.pobsteta.ramulus.ui.theme.couleurAVerifier
+import io.github.pobsteta.ramulus.ui.theme.AVerifierEtiquette
 import io.github.pobsteta.ramulus.ui.theme.couleurClasse
 import java.util.Locale
 
@@ -72,7 +72,7 @@ import java.util.Locale
  * Les écrans d'une tournée (mission 006). Fiche d'affichage : chaque écran répond à une question de l'opérateur en
  * forêt, montre une chose en grand, et tient en peu de lignes. Gants, soleil, une main : cibles de 64 dp au moins,
  * aucune saisie au clavier sauf le numéro peint et le nom de l'opérateur. Quatre couleurs : vert (action), rouge
- * (refus), ambre (à vérifier), gris (le reste) ; les couleurs des classes A à F sont celles de l'abaque.
+ * (refus), alerte de terrain-style (à vérifier), gris (le reste) ; les couleurs des classes A à F sont celles de l'abaque.
  */
 
 /** Ce que l'écran montre. Toujours quelque chose : jamais d'écran vide (écart de 006 au premier lancement). */
@@ -168,7 +168,7 @@ private fun Erreur(texte: String?) {
 
 @Composable
 private fun AVerifier(lignes: List<String>) {
-    for (l in lignes) Text(l, color = couleurAVerifier(), fontWeight = FontWeight.SemiBold)
+    for (l in lignes) AVerifierEtiquette(l, fontSize = 16.sp)
 }
 
 private fun pied(t: TourneeLue, operateur: String?): String =
@@ -211,8 +211,8 @@ private fun EcranPlacettes(vm: TourneeViewModel, etat: EtatTournee) {
             val statut = p.statut
             val (libelle, couleur) = when (statut) {
                 Statut.NOTEE -> "Notée" to MaterialTheme.colorScheme.primary
-                Statut.EN_COURS -> "${p.nbRangsNotes} sur ${p.nbArbres} arbres" to couleurAVerifier()
-                Statut.CENTRE_RELEVE -> "Centre relevé" to couleurAVerifier()
+                Statut.EN_COURS -> "${p.nbRangsNotes} sur ${p.nbArbres} arbres" to null // à vérifier : état `alerte`
+                Statut.CENTRE_RELEVE -> "Centre relevé" to null
                 Statut.A_FAIRE -> "À faire" to MaterialTheme.colorScheme.onSurfaceVariant
             }
             Row(
@@ -226,7 +226,8 @@ private fun EcranPlacettes(vm: TourneeViewModel, etat: EtatTournee) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(p.plotId, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text(libelle, fontSize = 20.sp, color = couleur, fontWeight = FontWeight.SemiBold)
+                if (couleur == null) AVerifierEtiquette(libelle, fontSize = 20.sp)
+                else Text(libelle, fontSize = 20.sp, color = couleur, fontWeight = FontWeight.SemiBold)
             }
         }
         GrosBouton("Rendre le .zip", principal = t.nbNotees > 0) { c.versRendu() }
@@ -385,7 +386,7 @@ private fun EcranArbres(vm: TourneeViewModel, etat: EtatTournee, plotId: String)
                     if (miniature != null) Image(miniature, contentDescription = "Vue ${i + 1}", modifier = Modifier.size(64.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Vue ${i + 1} · " + if (reprise >= 0) "reprise" else "gardée", fontWeight = FontWeight.Bold)
-                        if (reprise >= 0) for (sg in a.photos[reprise].signalements) Text(PriseDeVue.enClair(sg), color = couleurAVerifier(), fontSize = 14.sp)
+                        if (reprise >= 0) for (sg in a.photos[reprise].signalements) AVerifierEtiquette(PriseDeVue.enClair(sg))
                     }
                     if (reprise >= 0) {
                         TextButton(onClick = { vm.enArriere { c.retirerPhoto(reprise) } }, Modifier.heightIn(min = 48.dp)) { Text("Garder l'ancienne") }
@@ -409,7 +410,7 @@ private fun EcranArbres(vm: TourneeViewModel, etat: EtatTournee, plotId: String)
                     if (miniature != null) Image(miniature, contentDescription = "Vue ${i + 1}", modifier = Modifier.size(64.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Vue ${i + 1}", fontWeight = FontWeight.Bold)
-                        for (sg in photo.signalements) Text(PriseDeVue.enClair(sg), color = couleurAVerifier(), fontSize = 14.sp)
+                        for (sg in photo.signalements) AVerifierEtiquette(PriseDeVue.enClair(sg))
                     }
                     TextButton(onClick = { vm.enArriere { c.retirerPhoto(i0) } }, Modifier.heightIn(min = 48.dp)) { Text("Retirer") }
                 }
@@ -440,7 +441,7 @@ private fun EcranArbres(vm: TourneeViewModel, etat: EtatTournee, plotId: String)
                     ) { Text(n.classe?.name ?: "?", color = if (n.classe == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.White, fontWeight = FontWeight.Bold) }
                     Column {
                         Text("${n.essence} · MB ${n.mb} · ${n.second}" + if (n.rang in p.rangsCorriges) " · en double" else "")
-                        if (n.photos.size < regime.min) Text("photo manquante", color = couleurAVerifier(), fontSize = 14.sp)
+                        if (n.photos.size < regime.min) AVerifierEtiquette("photo manquante")
                     }
                 }
             }
