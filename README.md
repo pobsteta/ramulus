@@ -5,7 +5,7 @@
 ![Android](https://img.shields.io/badge/Android-min%2026%20%C2%B7%20cible%2036-3DDC84?logo=android&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
-![Méthode](https://img.shields.io/badge/m%C3%A9thode-Imp%C3%A9ratrice-8d6e63)
+[![Méthode](https://img.shields.io/badge/m%C3%A9thode-Imp%C3%A9ratrice-8d6e63)](https://pobsteta.github.io/methode-imperatrice/)
 
 Application Android de **notation de l'état des houppiers selon le protocole DEPERIS** du Département de la santé
 des forêts (DSF), hors ligne. Pour chaque arbre, l'opérateur photographie le houppier sous plusieurs angles, pose la
