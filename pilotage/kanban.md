@@ -19,8 +19,6 @@
   [fiche](missions/023-photos-documents-et-orphelines.md) · après 021 · depuis le cycle 5.
 - **024** `afficheur` · confirmation avant d'abandonner l'arbre en cours · [fiche](missions/024-confirmer-abandon-arbre.md)
   · après 017 · depuis le cycle 5.
-- **029** `dev` · la photo se range sur l'arbre où l'on a touché « Prendre la photo » ·
-  [fiche](missions/029-photo-sur-le-bon-arbre.md) · après 017 · à confirmer par Pascal.
 - **009** (à ficher) · rendu complet : fusion des opérateurs, mesure du temps de saisie · depuis le cycle 2.
 - **011** (à ficher) · voies de sauvegarde hors appareil, signal du matin, test instrumenté MediaStore et
   `synchronous` sur Android 8 à 10 (Q12, S2) · depuis le cycle 2.
@@ -42,7 +40,8 @@
 
 ## En revue
 
-_Rien._
+- **029** `dev` · la photo se range sur l'arbre où l'on a touché « Prendre la photo » ·
+  [fiche](missions/029-photo-sur-le-bon-arbre.md) · mission 350, branche `mission/350` · PR vers main, porte n° 3 déléguée.
 
 ## Fait
 
