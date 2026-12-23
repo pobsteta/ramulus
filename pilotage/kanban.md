@@ -46,6 +46,8 @@ _Rien._
 
 ## Fait
 
+- **026** `dev` · amorce IA sur les photos du DSF · essai négatif (29,7 % contre 30,1 % sans image) ; rapport et
+  outillage `outils/ia/` archivés dans main par la mission 348 le 2026-12-23 ; la suite est la fiche 027.
 - **022** `afficheur` · plein écran dans Paramètres et puce « Terminées » · PR n° 25, fusionnée par délégation le
   2026-10-30 · depuis le cycle 5.
 - **015** `dev` (+ **020** `testeur`) · corriger un arbre ou un centre par remplacement · PR n° 24, fusionnée par
