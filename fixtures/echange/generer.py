@@ -40,7 +40,7 @@ CODE_CN = "EXEMPLE-2027-01-CN"
 VERSION_NEMETON = "exemple"
 VERSION_RAMULUS = "exemple"
 REGLE = "Kraft 1 à 3, tour d'horizon depuis le nord, sens horaire"
-DELAI_PROVISOIRE = 15  # jours ; valeur d'exemple PROVISOIRE, non fixée par Pascal (fiche 002)
+DELAI_CONTRE_NOTATION = None  # jours ; aucun délai (Pascal, 2026-11-25, confirmé le 2026-12-01) : valeur vide
 
 # Petite image JPEG 8 x 8 (produite une fois avec Pillow, gardée telle quelle pour que les empreintes ne dépendent
 # d'aucune bibliothèque) ; chaque photo y ajoute un segment de commentaire avec son nom, pour avoir des empreintes
@@ -242,7 +242,7 @@ def tournee_depart() -> dict:
         })
     tournee = {
         "fid": 1, "version_schema": 1, "code_tournee": CODE, "nature": "premiere", "prepare_le": PREPARE_LE,
-        "version_nemeton": VERSION_NEMETON, "delai_contre_notation_jours": DELAI_PROVISOIRE, "operateur": None,
+        "version_nemeton": VERSION_NEMETON, "delai_contre_notation_jours": DELAI_CONTRE_NOTATION, "operateur": None,
         "version_ramulus": None,
     }
     return {
@@ -580,7 +580,7 @@ def cas() -> list[dict]:
              depart=depart_a1, attendu="signale", motifs=["doublon_arbre"], source="ADR 0003 § 5",
              titre="Deux notations du même arbre (P003, rang 2, repère 22) hors contre-notation"),
         dict(cas="S2", dossier="S2-centre-eloigne", fichiers={zip_a3: v(a3, s2)}, lecteur="nemeton",
-             depart=depart_a1, attendu="signale", motifs=["centre_eloigne"], source="ADR 0004 (30 m, provisoire)",
+             depart=depart_a1, attendu="signale", motifs=["centre_eloigne"], source="ADR 0004 (30 m, retenu)",
              titre="Centre de P003 relevé à plus de 30 m du point prévu"),
         dict(cas="S3", dossier="S3-fusion-conflit-uuid",
              fichiers={f"{CODE}-1.zip": op1, f"{CODE}-2.zip": v(op2, s3)}, lecteur="nemeton", depart=depart_a1,

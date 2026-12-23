@@ -35,7 +35,7 @@ import java.util.Locale
 
 /**
  * « Relever le centre » : écoute le GNSS du téléphone, moyenne les mesures, affiche la précision, le nombre de
- * mesures et l'écart au point [prevu] (Lambert-93, s'il est connu). Un écart de plus que le seuil des Paramètres (30 m par défaut, provisoire) est **signalé**, jamais
+ * mesures et l'écart au point [prevu] (Lambert-93, s'il est connu). Un écart de plus que le seuil des Paramètres (30 m par défaut, seuil retenu) est **signalé**, jamais
  * bloquant : [surCentre] est appelé quand l'opérateur valide, avec l'écart. L'écriture dans le GeoPackage n'est pas
  * ici (mission 004). Gros boutons : gants, soleil.
  */

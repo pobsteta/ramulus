@@ -38,8 +38,8 @@ class MagasinPrefs(context: Context) : MagasinReglages {
  * Les réglages de Ramulus, **gardés sur le téléphone seulement**. Observables par l'écran (Compose).
  *
  * - Thème : Système par défaut (comme Marculus, ADR 0005, et Surculus).
- * - GNSS : 10 mesures moyennées et 30 m d'écart au point prévu. **Valeurs provisoires** de la mission 007 (gel avant la
- *   première campagne, mesurées par Pascal sur le terrain) ; modifiables ici. Bornées pour qu'un réglage faux ne casse rien.
+ * - GNSS : 10 mesures moyennées (**valeur provisoire** de la mission 007, gel avant la première campagne) et 30 m
+ *   d'écart au point prévu (**seuil retenu** par Pascal, ADR 0004) ; modifiables ici. Bornées pour qu'un réglage faux ne casse rien.
  * - Dernière sauvegarde `.ramsync` : lecture seule, posée par l'application à chaque sauvegarde écrite.
  */
 class ReglagesRamulus(private val magasin: MagasinReglages) {
@@ -89,7 +89,7 @@ class ReglagesRamulus(private val magasin: MagasinReglages) {
     /** Les mesures à moyenner, pour le relevé du centre. */
     fun nouvelleCollecte(): CollecteCentre = CollecteCentre(nbMesuresGnss)
 
-    /** L'écart au point prévu, signalé au-delà du seuil réglé (strictement, comme le seuil provisoire de 007). */
+    /** L'écart au point prévu, signalé au-delà du seuil réglé (strictement, comme le seuil de 30 m de l'ADR 0004). */
     fun ecart(metres: Double): EcartAuPointPrevu = EcartAuPointPrevu(metres, metres > seuilEcartM)
 
     companion object {
@@ -99,7 +99,7 @@ class ReglagesRamulus(private val magasin: MagasinReglages) {
         const val CLE_SEUIL = "gnss_seuil_m"
         const val CLE_SAUVEGARDE = "derniere_sauvegarde_ms"
 
-        const val MESURES_PAR_DEFAUT = CollecteCentre.NB_MESURES_PROVISOIRE
+        const val MESURES_PAR_DEFAUT = CollecteCentre.NB_MESURES_PAR_DEFAUT
         const val MESURES_MIN = 1
         const val MESURES_MAX = 60
         const val SEUIL_PAR_DEFAUT_M = 30

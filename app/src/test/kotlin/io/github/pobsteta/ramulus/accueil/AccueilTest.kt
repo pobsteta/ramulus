@@ -255,9 +255,9 @@ class AccueilTest {
     }
 
     @Test
-    fun `les valeurs par defaut sont celles provisoires de 007`() {
-        assertEquals(io.github.pobsteta.ramulus.core.gnss.CollecteCentre.NB_MESURES_PROVISOIRE, ReglagesRamulus.MESURES_PAR_DEFAUT)
-        assertEquals(io.github.pobsteta.ramulus.core.gnss.EcartAuPointPrevu.SEUIL_PROVISOIRE_M.toInt(), ReglagesRamulus.SEUIL_PAR_DEFAUT_M)
+    fun `les valeurs par defaut sont celles des constantes du coeur (30 m retenu, 10 mesures provisoires)`() {
+        assertEquals(io.github.pobsteta.ramulus.core.gnss.CollecteCentre.NB_MESURES_PAR_DEFAUT, ReglagesRamulus.MESURES_PAR_DEFAUT)
+        assertEquals(io.github.pobsteta.ramulus.core.gnss.EcartAuPointPrevu.SEUIL_CENTRE_ELOIGNE_M.toInt(), ReglagesRamulus.SEUIL_PAR_DEFAUT_M)
     }
 
     @Test

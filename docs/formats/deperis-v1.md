@@ -12,7 +12,7 @@ la mission 002 (Q1 à Q13, cités ci-dessous) et décisions de Pascal du 2026-10
    versions, et gardées telles quelles ; sept motifs ajoutés au plan (`pas_un_geopackage`, `version_illisible`,
    `structure`, `type_incoherent`, `ia_incomplete`, `uuid_duplique`, `rattachement_invalide`) ; les cas R1d, R10c et
    R11 ; le conflit de fusion, jamais tranché en silence ; le site synthétique en Côte-d'Or et le délai de
-   contre-notation de 15 jours dans les exemples, **provisoire** ; `user_version` de 10200 à 10499.
+   contre-notation de 15 jours dans les exemples (**remplacé le 2026-12-01 : aucun délai, valeur vide**) ; `user_version` de 10200 à 10499.
 2. Dans un fichier N+1, une valeur nouvelle d'une colonne connue est **refusée** (voir « Version »).
 3. Le « même arbre » du signalement `doublon_arbre` : même `plot_id` et même `rang`, **ou** même `plot_id` et même
    `repere` (depuis le 2026-10-29, seulement si les deux `repere` sont non NULL : on ne peint plus les arbres).
@@ -89,7 +89,7 @@ sauvegarde que seul Ramulus relit, `deperis.gpkg` passe d'un logiciel à l'autre
 | `nature` | TEXT | Nemeton | `premiere` ou `contre_notation` (Q5) |
 | `prepare_le` | DATETIME | Nemeton | |
 | `version_nemeton` | TEXT | Nemeton | non vide |
-| `delai_contre_notation_jours` | INTEGER | Nemeton | délai maximal entre les deux passages, en jours, ≥ 1 ou vide. **Valeur provisoire** : non fixée par Pascal, gel avant la publication du format (fiche 002, Q6) ; aucun contrôle n'en dépend en v1 |
+| `delai_contre_notation_jours` | INTEGER | Nemeton | délai maximal entre les deux passages, en jours, ≥ 1 ou vide. **Vide par décision de Pascal** (2026-11-25, confirmée le 2026-12-01) : aucun délai de contre-notation ; les exemples l'écrivent vide, et un fichier qui en renseigne un reste lu (fiche 002, Q6) ; aucun contrôle n'en dépend en v1 |
 | `operateur` | TEXT | Ramulus | **l'opérateur qui rend** ; vide à la préparation (Q4) |
 | `version_ramulus` | TEXT | Ramulus | vide à la préparation |
 
@@ -128,7 +128,7 @@ prévu, valeurs) et refuse tout écart (`plan_modifie`, ADR 0003 § 6).
 | `operateur` | TEXT | non vide |
 
 Écrite par Ramulus dans une tournée de première notation. Un centre à plus de **30 m** du point prévu est **signalé**
-(`centre_eloigne`) : seuil provisoire proposé par l'ADR 0004, non tranché par Pascal. Dans une tournée de
+(`centre_eloigne`) : seuil proposé par l'ADR 0004, **retenu par Pascal** (2026-11-25, confirmé le 2026-12-01). Dans une tournée de
 contre-notation, Nemeton y recopie le centre relevé par le premier opérateur, **en lecture** : le second opérateur
 ne relève pas de nouveau centre (Q12), et un centre modifié est refusé (`plan_modifie`).
 
@@ -296,7 +296,7 @@ Le même catalogue est dans le schéma (`x-motifs`) ; un test vérifie qu'ils di
 | `photo_non_citee` | refusé | fichier de `photos/` cité par aucune note (R10c) |
 | `texte_non_nfc` | refusé | nom de table, de colonne ou valeur texte qui n'est pas en Unicode NFC (R12) |
 | `doublon_arbre` | signalé | deux notations du même arbre hors contre-notation (S1) |
-| `centre_eloigne` | signalé | centre à plus de 30 m du point prévu, seuil provisoire (S2) |
+| `centre_eloigne` | signalé | centre à plus de 30 m du point prévu, seuil retenu par Pascal (S2) |
 | `uuid_contenu_different` | signalé | à la fusion, même `uuid` (ou même photo) avec deux contenus différents : les deux versions écartées, le reste de l'union gardé ; pour un centre, la placette « notee » et ses notes sont gardées et la placette est signalée (S3, F1 ; Surculus `sursync-v1.md`, l. 63 ; Pascal, 2026-10-28) |
 
 `classe_saisie` est lui aussi un motif que le schéma ne porte pas dans un sous-schéma : il se juge sur la saisie, avant
@@ -324,7 +324,8 @@ Un paquet est **refusé** s'il porte au moins un motif de refus, **signalé** s'
 
 ## Limites de la version 1
 
-- Le délai de contre-notation et le seuil de 30 m sont **provisoires** (non tranchés par Pascal).
+- Le seuil de 30 m est **retenu** et il n'y a **aucun** délai de contre-notation (décisions de Pascal du 2026-11-25,
+  confirmées le 2026-12-01) ; la mesure par 5 relevés d'un même piquet sous couvert est levée.
 - L'extension Schema d'OGC (`gpkg_data_columns`, `gpkg_data_column_constraints`), que Surculus ADR 0007 utilise pour
   faire voyager les valeurs permises avec le fichier, n'est pas reprise ici : l'ADR 0003 ne la nomme pas.
 - Aucune règle ne compare la `saison` d'une note à celle de sa placette, ni la date de la contre-notation au délai :

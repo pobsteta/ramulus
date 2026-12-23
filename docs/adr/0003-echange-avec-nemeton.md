@@ -88,3 +88,35 @@ voyage dans une tournée et une couche à part.
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-01 (mission 135) — le retour de nemeton sur `deperis-v1`
+
+Rien de ce qui précède n'est effacé ; ceci enregistre la réponse de nemeton au brief
+`pilotage/briefs/vers-nemeton/2026-10-28-ramulus-tournee-deperis.md`. Source : brief de nemeton
+`specs/brief-ramulus-deperis-v1-retour.md` (2026-11-25, § 1 à 4 ; livré par nemeton #703, mission 061, et par la
+mission 064, `81adcdf` et `c4b0d03`). Permalien :
+<https://github.com/pobsteta/nemeton/blob/c4b0d03faf4cf444a7fe3ffd46988f9f7c06ba7f/specs/brief-ramulus-deperis-v1-retour.md>.
+
+- **Lecture et écriture.** `creer_tournee_deperis()` écrit le `deperis.gpkg` de départ (première notation ou
+  contre-notation) ; `importer_deperis()` importe le `.zip` rendu : verdict `accepte` / `signale` / `refuse`, motifs du
+  catalogue du format, tout ou rien, rejouable sans doublon (union sur l'`uuid`).
+- **Copie du format.** nemeton copie le schéma `deperis-v1` et les cas communs de `fixtures/echange/` sans les éditer,
+  avec empreintes SHA-256 vérifiées par un test (dernier commit touchant schéma ou cas : `91f6d94`). Une nouvelle
+  version du format se recopie sur brief de Ramulus, jamais à la main.
+- **T2 sauté** : c'est un cas de saisie (`enregistrement`), qui relève de Ramulus ; nemeton rejoue les 38 autres.
+- **GeoPackage écrit par RSQLite**, non par GDAL (GDAL déclare `MEDIUMINT` pour les entiers 32 bits, que le schéma
+  refuse) ; GDAL relit le fichier sans difficulté.
+- **Conflit d'`uuid` entre paquets : signalement, pas refus.** Si deux paquets portent le même `uuid` avec un
+  contenu différent, nemeton n'en garde aucune version : la ligne est écartée, rendue dans `conflits` et signalée
+  (`uuid_contenu_different`). Pour un conflit sur un centre, la placette est gardée avec ses notes mais sans centre :
+  l'import demande de dire quel centre fait foi, puis de rendre de nouveau.
+- **Délai de contre-notation : aucun** (décision de Pascal, 2026-11-25) : `tournee.delai_contre_notation_jours` reste
+  vide.
+- **Graine du tirage des 5 %** dérivée du `code` de tournée (7 premiers chiffres hexadécimaux du SHA-256 du code en UTF-8,
+  lus comme entier) : même code, même tirage. Elle se recalcule depuis `code_tournee`, déjà écrit ; aucune colonne
+  ajoutée. Un `graine =` explicite reste possible côté nemeton pour rejouer un cas.
+- **Seuil « centre éloigné » : 30 m, retenu** (voir l'ajout du 2026-12-01 de l'ADR 0004).
+- **Rien n'est demandé à Ramulus** : ni code, ni changement de schéma, ni nouveau cas commun. Le brief (§ 4) laisse
+  seulement à Ramulus, s'il le veut, de refléter la décision sur le seuil dans son ADR 0004 et dans ses cas
+  (voir « Reste à faire » dans l'ADR 0004) ; nemeton garde la copie d'origine telle quelle.
+- Limite connue : aucune note DEPERIS réelle n'a servi aux essais de nemeton (cas communs et jeux `synth_`).

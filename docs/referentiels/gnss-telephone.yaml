@@ -1,7 +1,7 @@
 # Précision du GNSS d'un téléphone sous couvert forestier — référentiel Ramulus
 # Propriétaire : Pascal. Acquis par : acquereur (mission 001, cycle 2). Consulté le 2026-10-28.
-# Décision éclairée : le seuil d'écart entre le centre relevé et le point prévu (valeur provisoire de 30 m,
-# ADR 0004, mission 007). Ce fichier ne fixe pas le seuil ; il donne ce que les sources mesurent.
+# Décision éclairée : le seuil d'écart entre le centre relevé et le point prévu (30 m, retenu par Pascal le 2026-11-25,
+# confirmé le 2026-12-01 ; ADR 0004, mission 007). Ce fichier ne fixe pas le seuil ; il donne ce que les sources mesurent.
 #
 # CQQCOQP de la donnée principale (Purfürst 2022) :
 #   Pourquoi : savoir si le GNSS d'un téléphone suffit à placer le centre d'une placette (alarme sur erreur grossière).
@@ -87,10 +87,10 @@ murgas_2018:
   citation: "« Root mean square error of horizontal accuracies was 8.45 m in the plots under forest canopy and 6.61 m under open sky conditions. »"
   precision_declaree_des_recepteurs_de_loisir_ou_cartographie: "« within 6-10 m » (p. 479, citée par les auteurs, non mesurée par eux)"
 
-seuil_provisoire_30_m:
+seuil_30_m_retenu:
   valeur_proposee_par_adr_0004: 30
   unite: "mètres"
-  statut: "valeur provisoire, non tranchée ; mesure : cette mission (sources publiées), puis un essai de Pascal sur le terrain (fiche 001)"
+  statut: "retenu par Pascal (2026-11-25, confirmé le 2026-12-01) ; la mesure sur le terrain (5 relevés d'un même piquet) est levée ; sources publiées citées ci-dessous"
   rapports_calcules_par_l_acquereur:
     - "30 m / 8,45 m (RMSE Murgaš sous couvert) = 3,6"
     - "30 m / 13,38 m (CEP95 de la ligne All) = 2,2"
@@ -99,8 +99,9 @@ seuil_provisoire_30_m:
   lecture: "Un seuil de 30 m est un signal d'erreur grossière (ADR 0004). Il ne dit rien sur la qualité de l'ancrage d'un arbre : l'erreur typique d'un téléphone sous couvert (6 à 8 m) est bien en deçà ; le piquet et le numéro peint font l'identité (ADR 0004)."
   a_trancher:
     - id: G1
-      question: "Garder 30 m comme valeur provisoire du seuil d'écart au point prévu ?"
+      question: "Garder 30 m comme seuil d'écart au point prévu ?"
       proposition_acquereur: "Oui, comme signal sans blocage, et le mesurer : relever 5 centres sur le même piquet à 5 passages différents (ou 2 appareils) pour obtenir l'erreur du téléphone de l'opérateur ; relire cet écart avant le gel de la mission 007."
+      decision_de_pascal: "30 m retenu (2026-11-25, confirmé le 2026-12-01) ; la mesure des 5 relevés est levée (2026-12-01)."
     - id: G2
       question: "Corriger la citation de l'ADR 0003 de Surculus et celle de l'ADR 0004 de Ramulus (6,1 m, 13,4 m)"
       proposition_acquereur: "Ces chiffres viennent de la ligne « All » qui contient le récepteur de référence ; dire « 6,5 m pour les téléphones seuls, CEP95 13,4 à 13,6 m selon le groupe, jusqu'à 42 m pour un modèle ». L'ADR de Surculus n'est pas à Ramulus : le message passe par Pascal."

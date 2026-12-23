@@ -612,6 +612,24 @@ class Controles(unittest.TestCase):
         c["geom"]["y"] += 0.01
         self.assertEqual(["centre_eloigne"], motifs(self.inst))
 
+    def test_message_du_centre_eloigne_dit_seuil_retenu(self):
+        """Mission 137 : le seuil de 30 m est retenu (Pascal, 2026-11-25, confirmé le 2026-12-01), plus « provisoire »."""
+        self.assertEqual(30.0, d.SEUIL_CENTRE_ELOIGNE_M)
+        p = next(l for l in self.inst["tables"]["placettes"]["lignes"] if l["plot_id"] == "P001")["geom"]
+        c = next(l for l in self.inst["tables"]["centres"]["lignes"] if l["plot_id"] == "P001")
+        c["geom"] = {"x": p["x"], "y": p["y"] + 31.0}
+        r = d.controler(d.Paquet(self.inst, None), None, SCHEMA)
+        message = next(m for m in r.messages if m.startswith("centre_eloigne :"))
+        self.assertIn("(seuil 30 m)", message)
+        self.assertNotIn("provisoire", message.lower())
+
+    def test_delai_de_contre_notation_vide_dans_les_exemples(self):
+        """Mission 137 : aucun délai de contre-notation (Pascal, 2026-11-25) ; la valeur vide est lue sans motif."""
+        self.assertIsNone(self.inst["tables"]["tournee"]["lignes"][0]["delai_contre_notation_jours"])
+        self.assertEqual([], motifs(self.inst))
+        self.inst["tables"]["tournee"]["lignes"][0]["delai_contre_notation_jours"] = 15  # un délai renseigné se lit aussi
+        self.assertEqual([], motifs(self.inst))
+
     def test_colonne_date_dans_une_table_inconnue(self):
         self.inst["tables"]["autre"] = generer.table("attributes", {"fid": "INTEGER", "Date": "TEXT"}, [], False)
         self.assertEqual(["colonne_date"], motifs(self.inst))
