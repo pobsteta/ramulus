@@ -19,6 +19,8 @@
   [fiche](missions/023-photos-documents-et-orphelines.md) · après 021 · depuis le cycle 5.
 - **024** `afficheur` · confirmation avant d'abandonner l'arbre en cours · [fiche](missions/024-confirmer-abandon-arbre.md)
   · après 017 · depuis le cycle 5.
+- **029** `dev` · la photo se range sur l'arbre où l'on a touché « Prendre la photo » ·
+  [fiche](missions/029-photo-sur-le-bon-arbre.md) · après 017 · à confirmer par Pascal.
 - **009** (à ficher) · rendu complet : fusion des opérateurs, mesure du temps de saisie · depuis le cycle 2.
 - **011** (à ficher) · voies de sauvegarde hors appareil, signal du matin, test instrumenté MediaStore et
   `synchronous` sur Android 8 à 10 (Q12, S2) · depuis le cycle 2.
@@ -34,7 +36,7 @@
 ## En cours
 
 - **017** `afficheur` (sonnet) · finitions des écrans et réserves de 008 · [fiche](missions/017-finitions-ecrans.md) ·
-  depuis le cycle 5.
+  depuis le cycle 5 · aller-retour 2/3 rendu (mission 347), PR ouverte, en revue de Pascal.
 - **021** `dev` (sonnet) · réserves mineures de l'échange (004, 006, 007, 013, 015) ·
   [fiche](missions/021-mineurs-echange.md) · depuis le cycle 5.
 
