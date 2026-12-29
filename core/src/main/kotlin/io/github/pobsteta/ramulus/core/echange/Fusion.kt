@@ -4,8 +4,13 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.io.File
 
-/** Une version écartée de l'union : `objet` est une table (`centres`, `notations`, `contre_notations`) ou `photos`. */
-internal data class Ecarte(val objet: String, val cle: String, val message: String, val plotId: String? = null)
+/**
+ * Une version écartée de l'union : `objet` est une table (`centres`, `notations`, `contre_notations`) ou `photos`.
+ * `plotIds` : les placettes de la ligne écartée, triées, sans doublon ; plusieurs si les versions en conflit ne
+ * s'accordent pas sur la placette (une liste, jamais une chaîne jointe : un `plot_id` est un texte libre) ; vide pour
+ * une photo.
+ */
+internal data class Ecarte(val objet: String, val cle: String, val message: String, val plotIds: List<String> = emptyList())
 
 /** L'union de paquets rendus : les lignes gardées par table, les photos gardées, les placettes notées, les conflits. */
 internal class Union(
@@ -15,7 +20,7 @@ internal class Union(
     val ecartes: List<Ecarte>,
 ) {
     /** Placettes dont le centre est écarté pour conflit, quel que soit leur `etat` (F1) : gardées avec leurs notes, sans centre. */
-    val placettesSignalees: List<String> get() = ecartes.filter { it.objet == "centres" }.mapNotNull { it.plotId }.distinct().sorted()
+    val placettesSignalees: List<String> get() = ecartes.filter { it.objet == "centres" }.flatMap { it.plotIds }.distinct().sorted()
 }
 
 /**
@@ -29,6 +34,9 @@ internal class Union(
  */
 internal object Fusion {
     private val TABLES_NOTES = listOf("notations", "contre_notations")
+
+    private fun plotsDe(versions: List<JsonObject>): List<String> =
+        versions.mapNotNull { JsonOutils.texte(it["plot_id"]) }.distinct().sorted()
 
     fun unir(paquets: List<PaquetDeperis>): Union {
         require(paquets.isNotEmpty()) { "aucun paquet à fusionner" }
@@ -63,8 +71,8 @@ internal object Fusion {
             for ((u, vus) in versions.getValue(table)) {
                 if (vus.size > 1) {
                     val cles = vus.flatMap { it.keySet() }.toSet().filter { k -> vus.any { a -> vus.any { b -> !JsonOutils.egal(a[k], b[k]) } } }.sorted()
-                    val plot = if (table == "centres") vus.mapNotNull { JsonOutils.texte(it["plot_id"]) }.distinct().sorted().joinToString("/").ifEmpty { null } else null
-                    conflits += Ecarte(table, u, "$table : uuid $u porte ${vus.size} contenus différents (colonnes $cles) ; aucune version gardée", plot)
+                    val plots = plotsDe(vus)
+                    conflits += Ecarte(table, u, "$table : uuid $u porte ${vus.size} contenus différents (colonnes $cles) ; aucune version gardée", plots)
                     ecartes.getValue(table) += u
                 }
             }
@@ -82,7 +90,7 @@ internal object Fusion {
                 val noms = vus.flatMap { citees(it) }.toSet()
                 if (u !in ecartes.getValue(table) && noms.any { it in photosEnConflit }) {
                     ecartes.getValue(table) += u
-                    conflits += Ecarte(table, u, "$table : uuid $u écartée avec sa photo en conflit (${noms.filter { it in photosEnConflit }.sorted()})")
+                    conflits += Ecarte(table, u, "$table : uuid $u écartée avec sa photo en conflit (${noms.filter { it in photosEnConflit }.sorted()})", plotsDe(vus))
                 }
             }
         }

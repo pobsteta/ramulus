@@ -498,15 +498,26 @@ class ControleurTourneeTest {
     // --- Saisons -------------------------------------------------------------------------------------------------
 
     @Test
+    fun `SA1 les douze mois, ete d'avril a octobre, hiver de novembre a mars`() {
+        for (mois in 1..12) {
+            val jour = LocalDate.of(2027, mois, 15)
+            val ete = mois in 4..10
+            assertEquals(ete, Avertissements.saisonEtDate(Saison.ETE, jour) == null, "été, mois $mois")
+            assertEquals(!ete, Avertissements.saisonEtDate(Saison.HIVER, jour) == null, "hiver, mois $mois")
+        }
+        // Les bornes.
+        assertNotNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 3, 31)))
+        assertNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 4, 1)))
+        assertNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 10, 31)))
+        assertNotNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 11, 1)))
+    }
+
+    @Test
     fun `SA1 une saison qui ne correspond pas a la date avertit sans bloquer`() {
         assertNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 7, 6)))
         assertNull(Avertissements.saisonEtDate(Saison.HIVER, LocalDate.of(2027, 1, 15)))
         assertTrue(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 1, 15))!!.contains("janvier"))
         assertTrue(Avertissements.saisonEtDate(Saison.HIVER, LocalDate.of(2027, 7, 6))!!.contains("juillet"))
-        // Les mois de transition ne donnent aucun avertissement (calendrier provisoire).
-        assertNull(Avertissements.saisonEtDate(Saison.ETE, LocalDate.of(2027, 10, 29)))
-        assertNull(Avertissements.saisonEtDate(Saison.HIVER, LocalDate.of(2027, 4, 2)))
-
         val c = controleur()
         ouvrir(c, fixture("A1-tournee-depart"))
         assertNull(c.avertissementSaison("P001"))

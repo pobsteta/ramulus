@@ -8,7 +8,7 @@ plugins {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// sqlite-jdbc sur l'appareil (ADR 0011). Maven Central publie, à côté du jar, un classifieur `natives-android`
+// sqlite-jdbc sur l'appareil (ADR 0011 de Surculus). Maven Central publie, à côté du jar, un classifieur `natives-android`
 // qui contient libsqlitejdbc.so par ABI (aarch64, arm, x86_64, x86), liées en pages de 16 Ko depuis 3.50.3.0.
 // On en extrait les ABI embarquées (abiFilters ci-dessous) vers un dossier jniLibs généré ; sqlite-jdbc le charge
 // alors par System.loadLibrary("sqlitejdbc") sur Android.
@@ -57,6 +57,31 @@ val extraireNativesSqlite = tasks.register<ExtraireNativesSqlite>("extraireNativ
     sortie.set(natifsSqliteDir)
 }
 
+// Versions AAAA.M.N, ou AAAA.M.N.9000 entre deux publications (CLAUDE.md, « Versions »).
+val versionDuDepot: String = rootProject.file("VERSION").readText().trim()
+
+/** AA MM NNN p : croît avec l'année, le mois, N, puis le passage de N à N.9000 (p = 1). */
+fun codeDeVersion(version: String): Int {
+    val m = requireNotNull(Regex("""(20\d\d)\.([1-9]|1[0-2])\.(\d{1,3})(\.9000)?""").matchEntire(version)) {
+        "VERSION « $version » : attendu AAAA.M.N ou AAAA.M.N.9000"
+    }
+    val (annee, mois, n, dev) = m.destructured
+    return (annee.toInt() - 2000) * 1_000_000 + mois.toInt() * 10_000 + n.toInt() * 10 + (if (dev.isEmpty()) 0 else 1)
+}
+
+// Le test VersionTest vérifie la fonction réellement employée par le build.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("VERSION"))
+    inputs.file(rootProject.file("CHANGELOG.md"))
+    systemProperty("ramulus.versionName", versionDuDepot)
+    systemProperty("ramulus.versionCode", codeDeVersion(versionDuDepot))
+    systemProperty(
+        "ramulus.codesEnOrdre",
+        listOf("2026.12.0.9000", "2026.12.1", "2026.12.1.9000", "2026.12.2", "2027.1.1", "2027.1.1.9000", "2027.10.1")
+            .joinToString(",") { codeDeVersion(it).toString() },
+    )
+}
+
 android {
     namespace = "io.github.pobsteta.ramulus"
     compileSdk = 36
@@ -65,9 +90,9 @@ android {
         applicationId = "io.github.pobsteta.ramulus"
         minSdk = 26
         targetSdk = 36
-        // Version injectée par la CI (-PappVersionName / -PappVersionCode) ; valeurs de repli en local.
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.1.0"
+        // Une seule source de vérité : le fichier VERSION (CLAUDE.md, « Versions »).
+        versionName = versionDuDepot
+        versionCode = codeDeVersion(versionDuDepot)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ABI embarquées (reprise de Surculus, arbitrage de Pascal du 2026-10-16) : téléphones ARM 64 et 32 bits,
@@ -185,3 +210,18 @@ dependencies {
 
 // Les natifs doivent être là avant toute fusion de ressources JNI.
 tasks.named("preBuild") { dependsOn(extraireNativesSqlite) }
+
+// Garde-fou repris de Surculus (ADR 0011 de Surculus, app/build.gradle.kts `verifierFumee`) : la fumée échoue quand
+// aucun test ne tourne (Gradle rend un succès si l'instrumentation plante avant le premier test). Le rapport est
+// effacé avant l'essai, pour qu'un ancien rapport vert ne masque pas un plantage.
+val rapportsFumee = layout.buildDirectory.dir("outputs/androidTest-results/connected/fumee").get().asFile
+val verifierScriptFumee = rootProject.file("scripts/verifier-fumee.sh")
+val verifierFumee = tasks.register<Exec>("verifierFumee") {
+    description = "Vérifie que la fumée a joué au moins un test, sans échec (scripts/verifier-fumee.sh)."
+    commandLine("bash", verifierScriptFumee.path, rapportsFumee.path)
+}
+val effacerRapportFumee = tasks.register<Delete>("effacerRapportFumee") { delete(rapportsFumee) }
+tasks.matching { it.name == "connectedFumeeAndroidTest" }.configureEach {
+    dependsOn(effacerRapportFumee)
+    finalizedBy(verifierFumee)
+}

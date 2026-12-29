@@ -114,6 +114,7 @@ fun EcranAccueil(vm: TourneeViewModel, etat: EtatTournee, reglages: ReglagesRamu
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (etat.rangement) Text("Rangement des photos… une tournée touchée s'ouvrira ensuite.")
             val toutes = etat.enCours.map { it.enLigne() }
             val trouvees = filtrer(toutes, recherche)
             val liste = repartirListe(trouvees)

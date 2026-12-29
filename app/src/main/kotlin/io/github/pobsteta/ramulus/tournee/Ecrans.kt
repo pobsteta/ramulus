@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -426,6 +427,10 @@ private fun EcranArbres(vm: TourneeViewModel, etat: EtatTournee, plotId: String)
         GrosBouton(if (p.arbres.any { it.rang == a.rang }) "Enregistrer la correction" else "Enregistrer l'arbre", enabled = a.complet && (!p.estNotee || a.rouvert)) { vm.enArriere { c.enregistrerArbre() } }
         }
 
+        if (etat.abandonDemande != null) QuestionAbandon(
+            continuer = { vm.enArriere { c.continuerArbre() } },
+            abandonner = { vm.enArriere { c.confirmerAbandon() } },
+        )
         if (p.arbres.isNotEmpty()) {
             Text("Déjà notés (touchez un arbre pour le corriger)", style = MaterialTheme.typography.titleMedium)
             for (n in p.arbresRetenus) {
@@ -503,3 +508,22 @@ private fun EcranRendu(vm: TourneeViewModel, etat: EtatTournee) {
 }
 
 private fun un(v: Double) = String.format(Locale.FRANCE, "%.1f", v)
+
+/** Mission 024 : deux grands boutons ; « Continuer » est le choix mis en avant, et celui du retour arrière. */
+@Composable
+private fun QuestionAbandon(continuer: () -> Unit, abandonner: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = continuer,
+        title = { Text("Abandonner l'arbre en cours et ses photos ?") },
+        confirmButton = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = continuer, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text("Continuer cet arbre", fontSize = 18.sp)
+                }
+                OutlinedButton(onClick = abandonner, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text("Abandonner", fontSize = 18.sp)
+                }
+            }
+        },
+    )
+}

@@ -102,3 +102,25 @@ La table d'origine est gardée, et cet ajout la corrige (PV2) :
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-29 : l'écart provisoire de la mission 008 est levé (mission 023)
+
+Les photos sont rangées sous `Documents/Ramulus/<code_tournee>/photos/`, avec un `.nomedia` au-dessus, et les photos
+reprises ou sans note sous `.../photos-remplacees/`. Elles ne sont jamais effacées, survivent à une désinstallation et
+ne sont envoyées nulle part. Un dossier par tournée garde la forme attendue par le rendu (`photos/<uuid>_<n>.jpg`).
+Les photos déjà prises sont migrées au lancement : copie, empreinte SHA-256 vérifiée, puis seulement retrait de
+l'original.
+
+Limites, sans permission nouvelle : si `Documents/Ramulus/` n'est pas inscriptible (Android 10 ; Android 8 et 9 tant
+que l'autorisation de stockage, demandée au rendu, n'est pas accordée), les photos restent dans l'application et
+l'opérateur est averti. Non essayé sur téléphone. Une photo sous `Documents/` est visible d'un gestionnaire de
+fichiers, qui peut aussi la supprimer.
+
+## Ajout du 2026-12-29 (reprise) : ce que ce stockage implique
+
+- Les photos sont écrites **par chemin de fichier**, et non par MediaStore : c'est pourquoi Android 10, qui refuse ce
+  chemin sans attribut de manifeste, garde les photos dans l'application (repli privé, avec avertissement).
+- Sous `Documents/`, **d'autres applications** autorisées à lire les fichiers, et les **synchronisations** de ce dossier
+  (nuage, sauvegarde) peuvent lire les photos et les emporter. `.nomedia` les écarte des galeries, pas de ces accès.
+- Après une **désinstallation**, les photos restent sur l'appareil, mais un Ramulus réinstallé ne les relit pas ; les
+  notes de travail, elles, partent avec l'application (elles sont dans son stockage privé).

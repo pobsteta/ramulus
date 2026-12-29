@@ -15,36 +15,35 @@
 
 ## Planifié
 
-- **023** `dev` · photos sous `Documents/Ramulus/` et rangement des photos orphelines ·
-  [fiche](missions/023-photos-documents-et-orphelines.md) · après 021 · depuis le cycle 5.
-- **024** `afficheur` · confirmation avant d'abandonner l'arbre en cours · [fiche](missions/024-confirmer-abandon-arbre.md)
-  · après 017 · depuis le cycle 5.
+- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · **en pause** (Pascal, 2026-12-29)
+  jusqu'à la réponse du WSL sur ses photos notées (Kälin et al., 2019, doi 10.1016/j.rse.2018.12.021).
 - **009** (à ficher) · rendu complet : fusion des opérateurs, mesure du temps de saisie · depuis le cycle 2.
 - **011** (à ficher) · voies de sauvegarde hors appareil, signal du matin, test instrumenté MediaStore et
   `synchronous` sur Android 8 à 10 (Q12, S2) · depuis le cycle 2.
 - **012** (à ficher) · `dataExtractionRules` (Q14) · depuis le cycle 2.
 - **Orchestrateur** : brief vers Nemeton.
 - **`testeur`** : resserrer le test « classe fournie » de 003 sur `classe_saisie`, après 010.
-- **Pascal** : ouvrir l'issue vers Surculus (citation de Purfürst, brief
-  `briefs/vers-surculus/2026-10-28-ramulus-citation-purfurst.md`) ; et le brief sur le trou `INSERT OR REPLACE`.
-- **Pascal** : signaler au DSF les quatre incohérences des fiches (pin d'Alep, pin laricio, deux pins sylvestres) ;
-  relevé : `docs/essais/2026-10-28-essai-ia-a-l-aveugle.md`.
-- **Pascal** : confirmer le calendrier SA1 provisoire (été mai-septembre, hiver novembre-mars).
 
 ## En cours
 
-- **017** `afficheur` (sonnet) · finitions des écrans et réserves de 008 · [fiche](missions/017-finitions-ecrans.md) ·
-  depuis le cycle 5 · aller-retour 2/3 rendu (mission 347), PR ouverte, en revue de Pascal.
-- **021** `dev` (sonnet) · réserves mineures de l'échange (004, 006, 007, 013, 015) ·
-  [fiche](missions/021-mineurs-echange.md) · depuis le cycle 5.
-
 ## En revue
 
-- **029** `dev` · la photo se range sur l'arbre où l'on a touché « Prendre la photo » ·
-  [fiche](missions/029-photo-sur-le-bon-arbre.md) · mission 350, branche `mission/350` · PR vers main, porte n° 3 déléguée.
+- **021** `dev` · réserves mineures de l'échange · [fiche](missions/021-mineurs-echange.md) · mission 394, branche
+  `mission/394`.
+- **023** `dev` · photos sous `Documents/Ramulus/` et photos orphelines ·
+  [fiche](missions/023-photos-documents-et-orphelines.md) · mission 394 ; essai sur téléphone à faire.
+- **024** `dev` · confirmation avant d'abandonner l'arbre en cours ·
+  [fiche](missions/024-confirmer-abandon-arbre.md) · mission 394 ; essai sur téléphone à faire.
 
 ## Fait
 
+- **029** `dev` · la photo se range sur l'arbre du toucher de « Prendre la photo » · PR n° 34.
+- **017** `afficheur` · finitions des écrans de terrain · PR n° 32.
+- **Calendrier SA1** confirmé par Pascal le 2026-12-29 : été d'avril à octobre, hiver de novembre à mars.
+- **Issue vers Surculus** (citation de Purfürst) : faite dans Surculus depuis le 2026-10-28 (ADR 0003, ajout daté,
+  PR 120) ; `INSERT OR REPLACE` y est couvert par `JournalDurableTest.kt`.
+- **Quatre incohérences des fiches** : « le DSF a été prévenu » (Pascal, 2026-12-29). Réponse non connue : les fiches
+  restent citées telles quelles, avec l'écart écrit.
 - **026** `dev` · amorce IA sur les photos du DSF · essai négatif (29,7 % contre 30,1 % sans image) ; rapport et
   outillage `outils/ia/` archivés dans main par la mission 348 le 2026-12-23 ; la suite est la fiche 027.
 - **022** `afficheur` · plein écran dans Paramètres et puce « Terminées » · PR n° 25, fusionnée par délégation le

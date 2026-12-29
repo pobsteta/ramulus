@@ -20,6 +20,7 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -27,9 +28,10 @@ import kotlin.test.assertTrue
 private class JournalMuet : Journal {
     /** (type, valeur JSON) de chaque saisie. */
     val saisies = mutableListOf<Pair<String, String>>()
-    override fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String) {
+    override fun saisir(codeTournee: String, objetUuid: String, type: String, valeur: String, operateur: String, remplaceUuid: String?) {
         saisies += type to valeur
     }
+    override fun lignes(codeTournee: String): List<io.github.pobsteta.ramulus.core.journal.LigneJournal> = emptyList()
     override fun sauvegarderSiDue(codeTournee: String, versionNemeton: String?, finDePlacette: Boolean): String? = null
 }
 
@@ -108,9 +110,12 @@ class PhotosTourneeTest {
         }
     }
 
+    private var photosPubliques: File? = null
+    private var ranger: (File, File) -> Unit = { prive, public -> RangementPhotos.migrer(prive, public) }
+
     private fun controleur() = ControleurTournee(
         racine = File(tmp, "tournees"), echange = echange, journal = journal, stock = StockFixe(),
-        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant },
+        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant }, photosPubliques = photosPubliques, ranger = ranger,
     ).also { it.demarrer() }
 
     private fun ouvrir(plot: String = "P003"): ControleurTournee {
@@ -310,4 +315,210 @@ class PhotosTourneeTest {
         assertFalse(c.ajouterPhoto(jpeg(1), emptyList(), cible2))
         assertTrue(c.etat.arbre.photos.isEmpty())
     }
+
+    // --- Mission 023 : Documents/Ramulus et photos orphelines ----------------------------------------------------
+
+    private val code = "EXEMPLE-2027-01"
+    private val documents get() = File(tmp, "Documents/Ramulus")
+
+    private fun noterAvecPhoto(c: ControleurTournee) {
+        saisir(c, "12")
+        c.ajouterPhoto(jpeg(1), emptyList())
+        c.enregistrerArbre()
+    }
+
+    private fun rendreSansRefus(c: ControleurTournee) {
+        c.rendre()
+        val r = c.etat.rendu!!
+        assertFalse(r.refuse, "verdict : ${r.verdict} ${r.motifs}")
+        assertTrue(r.motifs.none { it.contains("photo", ignoreCase = true) }, "motifs : ${r.motifs}")
+    }
+
+    @Test
+    fun `une photo prise est rangee sous Documents Ramulus avec un nomedia, et le rendu passe`() {
+        photosPubliques = documents
+        val c = ouvrir("P001")
+        noterAvecPhoto(c)
+        assertEquals(1, File(documents, "$code/photos").list()!!.size)
+        assertTrue(File(documents, "$code/.nomedia").isFile)
+        assertTrue(racinePhotos.list().isNullOrEmpty())
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `les photos deja prises sont deplacees au lancement, meme SHA-256`() {
+        noterAvecPhoto(ouvrir("P001"))
+        val ancienne = racinePhotos.listFiles()!!.single()
+        val empreinte = Empreinte.sha256(ancienne.readBytes())
+        photosPubliques = documents
+        val c = controleur()
+        assertFalse(ancienne.exists())
+        assertEquals(empreinte, Empreinte.sha256(File(documents, "$code/photos/${ancienne.name}").readBytes()))
+        c.reprendre(code)
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `une photo orpheline est mise a part a l'ouverture, jamais effacee, et le rendu est accepte`() {
+        photosPubliques = documents
+        noterAvecPhoto(ouvrir("P001"))
+        val orpheline = File(documents, "$code/photos/orpheline_1.jpg").apply { writeBytes(jpeg(7)) }
+        val octets = orpheline.readBytes()
+        val c = controleur()
+        c.reprendre(code)
+        assertFalse(orpheline.exists())
+        assertContentEquals(octets, File(documents, "$code/photos-remplacees/orpheline_1.jpg").readBytes())
+        assertEquals(1, File(documents, "$code/photos").list()!!.size, "la photo citée reste")
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `Documents inaccessible, les photos restent dans l'application et l'operateur est averti`() {
+        photosPubliques = File(tmp, "pas-un-dossier").apply { writeText("x") }
+        val c = ouvrir("P001")
+        assertTrue(c.etat.avertissements.any { it.contains("Documents/Ramulus") } || run {
+            c.reprendre(code); c.etat.avertissements.any { it.contains("Documents/Ramulus") }
+        })
+        c.versArbres("P001")
+        noterAvecPhoto(c)
+        assertEquals(1, racinePhotos.list()!!.size)
+    }
+
+
+    // --- Mission 024 : confirmer avant d'abandonner l'arbre en cours ----------------------------------------------
+
+    /** Un arbre noté (rang 1), puis un autre en cours, sur la placette P001. */
+    private fun unArbreNote(): ControleurTournee = ouvrir("P001").also { saisir(it, "12"); it.enregistrerArbre() }
+
+    @Test
+    fun `toucher un autre arbre avec une note et une photo en cours ne change rien sans confirmation`() {
+        val c = unArbreNote()
+        c.choisirMb(Note(1))
+        c.ajouterPhoto(jpeg(3), emptyList())
+        val avant = c.etat.arbre
+        val fichier = c.fichierEnAttente(avant.photos.single())!!
+        c.rouvrirArbre(1)
+        assertEquals<Abandon?>(Abandon.Rouvrir(1), c.etat.abandonDemande)
+        assertEquals(avant, c.etat.arbre)
+        assertTrue(fichier.isFile)
+        c.continuerArbre()
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(avant, c.etat.arbre)
+        assertTrue(fichier.isFile)
+    }
+
+    @Test
+    fun `abandon confirme, l'arbre en cours et ses photos en attente sont abandonnes`() {
+        val c = unArbreNote()
+        c.ajouterPhoto(jpeg(3), emptyList())
+        val fichier = c.fichierEnAttente(c.etat.arbre.photos.single())!!
+        c.rouvrirArbre(1)
+        assertTrue(fichier.isFile)
+        c.confirmerAbandon()
+        assertEquals(null, c.etat.abandonDemande)
+        assertTrue(c.etat.arbre.rouvert)
+        assertEquals(1, c.etat.arbre.rang)
+        assertFalse(fichier.exists())
+    }
+
+    @Test
+    fun `arbre en cours vide, pas de question`() {
+        val c = unArbreNote()
+        c.rouvrirArbre(1)
+        assertEquals(null, c.etat.abandonDemande)
+        assertTrue(c.etat.arbre.rouvert)
+    }
+
+
+    // --- Reprise 1 de la mission 394 ------------------------------------------------------------------------------
+
+    @Test
+    fun `correction, la mise a part echoue, le journal est ecrit quand meme et l'operateur averti`() {
+        val c = ouvrir("P001")
+        noterAvecPhoto(c)
+        File(tmp, "tournees/$code/photos-remplacees").writeText("pas un dossier")
+        c.rouvrirArbre(1)
+        c.reprendrePhoto(1)
+        c.ajouterPhoto(jpeg(5), emptyList())
+        journal.saisies.clear()
+        c.enregistrerArbre()
+        assertEquals(listOf("notation", "photo"), journal.saisies.map { it.first })
+        assertTrue(c.etat.avertissements.any { it.contains("mise à part") }, "${c.etat.avertissements}")
+        assertFalse(c.etat.arbre.rouvert)
+    }
+
+    @Test
+    fun `au lancement les tournees sont montrees avant la copie des photos`() {
+        noterAvecPhoto(ouvrir("P001"))
+        photosPubliques = documents
+        var vu: EtatTournee? = null
+        lateinit var c: ControleurTournee
+        ranger = { _, _ -> vu = c.etat }
+        c = ControleurTournee(
+            racine = File(tmp, "tournees"), echange = echange, journal = journal, stock = StockFixe(),
+            export = ExportCopie(tmp), versionRamulus = "test", photosPubliques = photosPubliques, ranger = ranger,
+        )
+        c.demarrer()
+        assertEquals(Ecran.Accueil, vu!!.ecran)
+        assertEquals(1, vu!!.enCours.size)
+        assertTrue(vu!!.rangement)
+        assertFalse(c.etat.rangement)
+    }
+
+    @Test
+    fun `une photo supprimee par un tiers est signalee a l'ouverture avec sa placette et son arbre`() {
+        noterAvecPhoto(ouvrir("P001"))
+        racinePhotos.listFiles()!!.single().delete()
+        val c = controleur()
+        c.reprendre(code)
+        assertTrue(c.etat.avertissements.any { it.contains("P001") && it.contains("arbre 1") }, "${c.etat.avertissements}")
+    }
+
+    private fun entame(): ControleurTournee = ouvrir("P001").also {
+        saisir(it, "12"); it.enregistrerArbre(); it.choisirMb(Note(1)); it.ajouterPhoto(jpeg(3), emptyList())
+    }
+
+    @Test
+    fun `clore la placette avec un arbre entame pose la question, continuer garde tout`() {
+        val c = entame()
+        val avant = c.etat.arbre
+        c.cloturerPlacette("P001")
+        assertEquals<Abandon?>(Abandon.Clore("P001"), c.etat.abandonDemande)
+        assertFalse(c.etat.tournee!!.placette("P001")!!.estNotee)
+        c.continuerArbre()
+        assertEquals(avant, c.etat.arbre)
+        c.cloturerPlacette("P001")
+        c.confirmerAbandon()
+        assertTrue(c.etat.tournee!!.placette("P001")!!.estNotee)
+        assertEquals(Ecran.Placettes, c.etat.ecran)
+    }
+
+    @Test
+    fun `le retour arriere avec un arbre entame pose la question`() {
+        val c = entame()
+        val fichier = c.fichierEnAttente(c.etat.arbre.photos.single())!!
+        c.retour()
+        assertEquals<Abandon?>(Abandon.Retour, c.etat.abandonDemande)
+        assertEquals(Ecran.Arbres("P001"), c.etat.ecran)
+        assertTrue(fichier.isFile)
+        c.confirmerAbandon()
+        assertEquals(Ecran.Placette("P001"), c.etat.ecran)
+        assertFalse(fichier.exists())
+    }
+
+    @Test
+    fun `un arbre rouvert sans changement ne pose pas de question, et le retoucher garde les changements`() {
+        val c = unArbreNote()
+        c.rouvrirArbre(1)
+        c.retour()
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(Ecran.Placette("P001"), c.etat.ecran)
+        c.versArbres("P001")
+        c.rouvrirArbre(1)
+        c.choisirMb(Note(5))
+        c.rouvrirArbre(1)
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(Note(5), c.etat.arbre.mb)
+    }
+
 }

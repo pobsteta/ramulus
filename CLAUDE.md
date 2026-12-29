@@ -114,3 +114,18 @@ Les agents du plugin sont génériques : ils lisent ici ce qui est propre à Ram
 - **Formats ouverts, logiciels libres** de préférence (fiche n° 11, test du successeur).
 - **Jamais de push direct sur `main`.** Tout passe par une PR.
 - Commits et PR en français.
+
+## Versions
+
+La règle de Nemeton (Pascal, 2026-12-29) :
+
+1. Numéro **`AAAA.M.N`** : mois sans zéro, N repart à 1 chaque mois (dernier tag du mois + 1).
+2. **Une seule source de vérité** : le fichier `VERSION` (le build en tire `versionName` et `versionCode`). La version
+   du commit tagué est la même que le tag.
+3. Entre deux versions, `VERSION` porte **`AAAA.M.N.9000`**, N étant la dernière version publiée (0 si aucune) ; jamais
+   `.9001`.
+4. **Une fusion ne publie rien** tant que la version porte `.9000`. Publier, c'est fusionner une PR qui pose la version
+   stable et son entrée en tête de `CHANGELOG.md` ; tag et release partent alors après une CI verte, une seule fois.
+5. La CI échoue si une version stable diffère de l'entrée en tête de `CHANGELOG.md` (`VersionTest`).
+
+Il n'y a pas encore de `release.yml` : publier demande une signature (ADR à écrire), donc Pascal.
