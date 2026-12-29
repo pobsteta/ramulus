@@ -18,7 +18,7 @@ class PortJournalTest {
     }
 
     @Test
-    fun `la methode de controle (une methode a corps du port Echange) n est pas abstraite : le test sait distinguer`() {
+    fun `une methode a corps du port Echange n est pas abstraite, donc le test sait distinguer`() {
         val m = Echange::class.java.methods.single { it.name == "remplacerCentre" }
         assertFalse(Modifier.isAbstract(m.modifiers), "sinon ce test ne prouverait rien")
     }
