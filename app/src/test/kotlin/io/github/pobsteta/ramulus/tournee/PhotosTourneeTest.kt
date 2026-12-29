@@ -111,10 +111,11 @@ class PhotosTourneeTest {
     }
 
     private var photosPubliques: File? = null
+    private var ranger: (File, File) -> Unit = { prive, public -> RangementPhotos.migrer(prive, public) }
 
     private fun controleur() = ControleurTournee(
         racine = File(tmp, "tournees"), echange = echange, journal = journal, stock = StockFixe(),
-        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant }, photosPubliques = photosPubliques,
+        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant }, photosPubliques = photosPubliques, ranger = ranger,
     ).also { it.demarrer() }
 
     private fun ouvrir(plot: String = "P003"): ControleurTournee {
@@ -397,7 +398,7 @@ class PhotosTourneeTest {
         val avant = c.etat.arbre
         val fichier = c.fichierEnAttente(avant.photos.single())!!
         c.rouvrirArbre(1)
-        assertEquals(1, c.etat.abandonDemande)
+        assertEquals<Abandon?>(Abandon.Rouvrir(1), c.etat.abandonDemande)
         assertEquals(avant, c.etat.arbre)
         assertTrue(fichier.isFile)
         c.continuerArbre()
@@ -426,6 +427,98 @@ class PhotosTourneeTest {
         c.rouvrirArbre(1)
         assertEquals(null, c.etat.abandonDemande)
         assertTrue(c.etat.arbre.rouvert)
+    }
+
+
+    // --- Reprise 1 de la mission 394 ------------------------------------------------------------------------------
+
+    @Test
+    fun `correction, la mise a part echoue, le journal est ecrit quand meme et l'operateur averti`() {
+        val c = ouvrir("P001")
+        noterAvecPhoto(c)
+        File(tmp, "tournees/$code/photos-remplacees").writeText("pas un dossier")
+        c.rouvrirArbre(1)
+        c.reprendrePhoto(1)
+        c.ajouterPhoto(jpeg(5), emptyList())
+        journal.saisies.clear()
+        c.enregistrerArbre()
+        assertEquals(listOf("notation", "photo"), journal.saisies.map { it.first })
+        assertTrue(c.etat.avertissements.any { it.contains("mise à part") }, "${c.etat.avertissements}")
+        assertFalse(c.etat.arbre.rouvert)
+    }
+
+    @Test
+    fun `au lancement les tournees sont montrees avant la copie des photos`() {
+        noterAvecPhoto(ouvrir("P001"))
+        photosPubliques = documents
+        var vu: EtatTournee? = null
+        lateinit var c: ControleurTournee
+        ranger = { _, _ -> vu = c.etat }
+        c = ControleurTournee(
+            racine = File(tmp, "tournees"), echange = echange, journal = journal, stock = StockFixe(),
+            export = ExportCopie(tmp), versionRamulus = "test", photosPubliques = photosPubliques, ranger = ranger,
+        )
+        c.demarrer()
+        assertEquals(Ecran.Accueil, vu!!.ecran)
+        assertEquals(1, vu!!.enCours.size)
+        assertTrue(vu!!.rangement)
+        assertFalse(c.etat.rangement)
+    }
+
+    @Test
+    fun `une photo supprimee par un tiers est signalee a l'ouverture avec sa placette et son arbre`() {
+        noterAvecPhoto(ouvrir("P001"))
+        racinePhotos.listFiles()!!.single().delete()
+        val c = controleur()
+        c.reprendre(code)
+        assertTrue(c.etat.avertissements.any { it.contains("P001") && it.contains("arbre 1") }, "${c.etat.avertissements}")
+    }
+
+    private fun entame(): ControleurTournee = ouvrir("P001").also {
+        saisir(it, "12"); it.enregistrerArbre(); it.choisirMb(Note(1)); it.ajouterPhoto(jpeg(3), emptyList())
+    }
+
+    @Test
+    fun `clore la placette avec un arbre entame pose la question, continuer garde tout`() {
+        val c = entame()
+        val avant = c.etat.arbre
+        c.cloturerPlacette("P001")
+        assertEquals<Abandon?>(Abandon.Clore("P001"), c.etat.abandonDemande)
+        assertFalse(c.etat.tournee!!.placette("P001")!!.estNotee)
+        c.continuerArbre()
+        assertEquals(avant, c.etat.arbre)
+        c.cloturerPlacette("P001")
+        c.confirmerAbandon()
+        assertTrue(c.etat.tournee!!.placette("P001")!!.estNotee)
+        assertEquals(Ecran.Placettes, c.etat.ecran)
+    }
+
+    @Test
+    fun `le retour arriere avec un arbre entame pose la question`() {
+        val c = entame()
+        val fichier = c.fichierEnAttente(c.etat.arbre.photos.single())!!
+        c.retour()
+        assertEquals<Abandon?>(Abandon.Retour, c.etat.abandonDemande)
+        assertEquals(Ecran.Arbres("P001"), c.etat.ecran)
+        assertTrue(fichier.isFile)
+        c.confirmerAbandon()
+        assertEquals(Ecran.Placette("P001"), c.etat.ecran)
+        assertFalse(fichier.exists())
+    }
+
+    @Test
+    fun `un arbre rouvert sans changement ne pose pas de question, et le retoucher garde les changements`() {
+        val c = unArbreNote()
+        c.rouvrirArbre(1)
+        c.retour()
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(Ecran.Placette("P001"), c.etat.ecran)
+        c.versArbres("P001")
+        c.rouvrirArbre(1)
+        c.choisirMb(Note(5))
+        c.rouvrirArbre(1)
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(Note(5), c.etat.arbre.mb)
     }
 
 }

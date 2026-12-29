@@ -115,3 +115,12 @@ Limites, sans permission nouvelle : si `Documents/Ramulus/` n'est pas inscriptib
 que l'autorisation de stockage, demandée au rendu, n'est pas accordée), les photos restent dans l'application et
 l'opérateur est averti. Non essayé sur téléphone. Une photo sous `Documents/` est visible d'un gestionnaire de
 fichiers, qui peut aussi la supprimer.
+
+## Ajout du 2026-12-29 (reprise) : ce que ce stockage implique
+
+- Les photos sont écrites **par chemin de fichier**, et non par MediaStore : c'est pourquoi Android 10, qui refuse ce
+  chemin sans attribut de manifeste, garde les photos dans l'application (repli privé, avec avertissement).
+- Sous `Documents/`, **d'autres applications** autorisées à lire les fichiers, et les **synchronisations** de ce dossier
+  (nuage, sauvegarde) peuvent lire les photos et les emporter. `.nomedia` les écarte des galeries, pas de ces accès.
+- Après une **désinstallation**, les photos restent sur l'appareil, mais un Ramulus réinstallé ne les relit pas ; les
+  notes de travail, elles, partent avec l'application (elles sont dans son stockage privé).

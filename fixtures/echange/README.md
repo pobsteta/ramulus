@@ -20,7 +20,10 @@ Chaque dossier contient :
   comme `fusion.chaque_fichier` ; `attendu` et `motifs` sont ceux de leur **union** sur l'`uuid`, faite au nom de
   `fusion.operateur` et `fusion.version_ramulus` ; `fusion.resultat` est le paquet que cette union doit redonner ;
   `fusion.ecartes` liste ce que l'union écarte pour conflit (`objet` : table ou `photos` ; `cle` : `uuid` ou nom de
-  photo), vide s'il n'y en a pas ; `plot_ids` y liste les placettes de la ligne écartée (absent pour une photo ; jamais jointes par un séparateur). `fusion.placettes_signalees`
+  photo), vide s'il n'y en a pas ; `plot_ids` y liste les placettes de la ligne écartée (absent pour une photo ; jamais jointes par un séparateur).
+  Deux clés à ne pas confondre : **`plot_id`** (un texte) est la colonne des tables (`placettes`, `centres`, `notations`,
+  `contre_notations`), des `notes` des cas et du journal ; **`plot_ids`** (une liste) n'existe que dans les `ecartes`
+  d'une union (`fusion.ecartes` ici, `ecartes` rendu par `fusionner`). `fusion.placettes_signalees`
   (F1 seulement, absent sinon) liste les placettes dont le **centre** est écarté : elles restent dans l'union, avec
   leurs notes et leur `etat` « notee », sans centre. Les `notes` sont celles des fichiers, pas de l'union.
 - `enregistrement` (T2 seulement, absent sinon) est un cas de **saisie**, pas de fichier : `table` et `saisies`, des

@@ -16,6 +16,7 @@ import java.io.IOException
  */
 object RangementPhotos {
     private const val MARQUE = "photos-publiques"
+    const val PLACE_INSUFFISANTE = "place insuffisante sur l'appareil"
 
     private fun publicDe(dossierTournee: File): File? =
         File(dossierTournee, MARQUE).takeIf { it.isFile }?.readText()?.takeIf { it.isNotBlank() }?.let(::File)
@@ -43,8 +44,10 @@ object RangementPhotos {
         if (!marque.isFile) {
             dossierTournee.mkdirs()
             val tmp = File(dossierTournee, "$MARQUE.partiel")
-            FileOutputStream(tmp).use { it.write(public.absolutePath.toByteArray()); it.fd.sync() }
-            if (!tmp.renameTo(marque)) throw IOException("marque de migration non écrite")
+            ecrire(tmp, dossierTournee) {
+                FileOutputStream(tmp).use { it.write(public.absolutePath.toByteArray()); it.fd.sync() }
+                if (!tmp.renameTo(marque)) throw IOException("marque de migration non écrite")
+            }
         }
         paires.forEach { (source, cible) -> if (empreinte(source) == empreinte(cible)) source.delete() }
     }
@@ -68,7 +71,7 @@ object RangementPhotos {
         val nomedia = File(public, ".nomedia")
         if (!nomedia.exists()) nomedia.writeBytes(ByteArray(0))
         val essai = File(public, "essai-ecriture.jpg")
-        essai.writeBytes(byteArrayOf(1))
+        ecrire(essai, public) { essai.writeBytes(byteArrayOf(1)) }
         essai.delete()
     }
 
@@ -81,9 +84,25 @@ object RangementPhotos {
         }
         cible.parentFile!!.mkdirs()
         val tmp = File(zoneTemporaire, "${source.name}.partiel")
-        copier(source, tmp)
-        if (empreinte(tmp) != attendue) throw IOException("copie infidèle : ${source.name}")
-        if (!tmp.renameTo(cible)) throw IOException("${cible.name} non écrit")
+        ecrire(tmp, zoneTemporaire, source.length()) {
+            copier(source, tmp)
+            if (empreinte(tmp) != attendue) throw IOException("copie infidèle : ${source.name}")
+            if (!tmp.renameTo(cible)) throw IOException("${cible.name} non écrit")
+        }
+    }
+
+    /** Écrit par [geste] ; en cas d'échec, retire [partiel] et nomme le disque plein. */
+    private fun ecrire(partiel: File, dossier: File, taille: Long = 1, geste: () -> Unit) {
+        try {
+            geste()
+        } catch (e: IOException) {
+            partiel.delete()
+            val message = e.message.orEmpty()
+            if ("ENOSPC" in message || "No space left" in message || dossier.usableSpace < taille) {
+                throw IOException(PLACE_INSUFFISANTE, e)
+            }
+            throw e
+        }
     }
 
     private fun empreinte(f: File): String? = if (f.isFile) f.inputStream().use { Empreinte.sha256(it) } else null

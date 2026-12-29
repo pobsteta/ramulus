@@ -116,7 +116,9 @@ data class EtatTournee(
     val erreur: String? = null,
     val rendu: ResultatRendu? = null,
     /** Rang de l'arbre touché alors que l'arbre en cours est entamé : la question est posée (mission 024). */
-    val abandonDemande: Int? = null,
+    val abandonDemande: Abandon? = null,
+    /** Les photos déjà prises sont en cours de copie : l'accueil le dit. */
+    val rangement: Boolean = false,
 )
 
 /**
@@ -127,6 +129,13 @@ data class EtatTournee(
  * dans le GeoPackage. La copie de départ (`depart/deperis.gpkg`) n'est jamais écrite (Pascal, T5).
  * Les méthodes sont bloquantes : à appeler hors du fil principal ([TourneeViewModel] s'en charge).
  */
+/** Le geste qui abandonnerait l'arbre en cours, en attente de la réponse (mission 024). */
+sealed interface Abandon {
+    data class Rouvrir(val rang: Int) : Abandon
+    data class Clore(val plotId: String) : Abandon
+    data object Retour : Abandon
+}
+
 class ControleurTournee(
     private val racine: File,
     private val echange: Echange,
@@ -139,6 +148,7 @@ class ControleurTournee(
     private val zone: ZoneId = ZoneId.of("Europe/Paris"),
     /** `Documents/Ramulus/` (ADR 0006) ; `null` : les photos restent dans l'application. */
     private val photosPubliques: File? = null,
+    private val ranger: (File, File) -> Unit = { prive, public -> RangementPhotos.migrer(prive, public) },
 ) {
     // L'état vit dans un StateFlow, pas dans un State de Compose : il s'écrit depuis le fil de travail (demarrer(), les
     // gestes) et se lit depuis l'écran (collectAsState) sans dépendre du snapshot où le contrôleur est né.
@@ -182,9 +192,17 @@ class ControleurTournee(
     /** Au lancement : le nom de l'opérateur s'il manque, sinon l'accueil avec les tournées à reprendre. */
     fun demarrer() {
         val nom = stock.lire()?.takeIf { it.isNotBlank() }
-        // Les photos déjà prises rejoignent Documents/Ramulus ; un échec les laisse où elles sont (redit à l'ouverture).
-        racine.listFiles { f -> File(f, "travail/deperis.gpkg").exists() }.orEmpty().forEach { rangerSousDocuments(it.name) }
         maj { copy(operateur = nom, enCours = tourneesEnCours(), ecran = if (nom == null) Ecran.Operateur else Ecran.Accueil) }
+        // Les photos déjà prises rejoignent Documents/Ramulus ; un échec les laisse où elles sont (redit à l'ouverture).
+        // Les gestes passent un à un (TourneeViewModel.enArriere) : ni photo ni rendu au milieu d'une copie.
+        val dossiers = racine.listFiles { f -> File(f, "travail/deperis.gpkg").exists() }.orEmpty()
+        if (photosPubliques == null || dossiers.isEmpty()) return
+        maj { copy(rangement = true) }
+        try {
+            dossiers.forEach { rangerSousDocuments(it.name) }
+        } finally {
+            maj { copy(rangement = false) }
+        }
     }
 
     /** Le nom est saisi une fois (NFC, comme tout texte du format) ; il sert au journal et au rendu. */
@@ -231,6 +249,7 @@ class ControleurTournee(
             rangerSousDocuments(lue.code)?.let(avert::add)
             val courante = if (reprise) LectureTournee.depuis(echange.instantane(travail(lue.code))) else lue
             mettreAPartLesOrphelines(courante)?.let(avert::add)
+            avert.addAll(photosAbsentes(courante))
             maj { copy(tournee = courante, ecran = Ecran.Placettes, erreur = null, avertissements = avert, rendu = null) }
         } catch (e: Exception) {
             maj { copy(erreur = "Ce fichier ne s'ouvre pas : ${e.message ?: e.javaClass.simpleName}") }
@@ -243,7 +262,7 @@ class ControleurTournee(
         try {
             val alerte = rangerSousDocuments(code)
             val lue = LectureTournee.depuis(echange.instantane(travail(code)))
-            val avert = listOfNotNull(alerte, mettreAPartLesOrphelines(lue))
+            val avert = listOfNotNull(alerte, mettreAPartLesOrphelines(lue)) + photosAbsentes(lue)
             maj { copy(tournee = lue, ecran = Ecran.Placettes, erreur = null, avertissements = avert, rendu = null) }
         } catch (e: Exception) {
             maj { copy(erreur = "Cette tournée ne se rouvre pas : ${e.message ?: e.javaClass.simpleName}") }
@@ -254,10 +273,12 @@ class ControleurTournee(
     private fun rangerSousDocuments(code: String): String? {
         val public = photosPubliques ?: return null
         return try {
-            RangementPhotos.migrer(dossier(code), File(public, code))
+            ranger(dossier(code), File(public, code))
             null
         } catch (e: Exception) {
-            if (photos(code).startsWith(public)) {
+            if (e.message == RangementPhotos.PLACE_INSUFFISANTE) {
+                "Photos non rangées sous Documents/Ramulus : ${e.message}. Libérez de la place."
+            } else if (photos(code).startsWith(public)) {
                 "Documents/Ramulus n'est pas accessible : les photos ne peuvent pas être lues ou écrites (${e.message})."
             } else {
                 "Documents/Ramulus n'est pas accessible : les photos restent dans l'application et seraient perdues " +
@@ -278,6 +299,20 @@ class ControleurTournee(
         null
     } catch (e: Exception) {
         "Une photo sans note n'a pas pu être mise à part : ${e.message ?: e.javaClass.simpleName}"
+    }
+
+    /** Les photos citées qui ne sont plus sur l'appareil : dites à l'ouverture, avant que le rendu soit refusé. */
+    private fun photosAbsentes(t: TourneeLue): List<String> = t.placettes.flatMap { p ->
+        p.arbres.flatMap { a ->
+            a.photos.mapIndexedNotNull { i, nom ->
+                if (File(photos(t.code), nom).isFile) {
+                    null
+                } else {
+                    "Placette ${p.plotId}, arbre ${a.rang} : la vue ${i + 1} est absente de l'appareil (supprimée ?). " +
+                        "Rouvrez cet arbre et reprenez-la, sinon le rendu sera refusé."
+                }
+            }
+        }
     }
 
     private fun tourneesEnCours(): List<TourneeEnCours> =
@@ -432,6 +467,14 @@ class ControleurTournee(
 
     /** Retour d'un cran : arbres ou centre vers la placette, placette vers la liste, liste vers l'accueil. */
     fun retour() {
+        if (arbreEntame()) {
+            maj { copy(abandonDemande = Abandon.Retour) }
+            return
+        }
+        reculer()
+    }
+
+    private fun reculer() {
         val e = etat.ecran
         val suivant = when (e) {
             is Ecran.Arbres -> Ecran.Placette(e.plotId)
@@ -530,27 +573,55 @@ class ControleurTournee(
      * (arbitrage du 2026-10-30) ; elle reste close.
      */
     fun rouvrirArbre(rang: Int) {
-        val encours = etat.arbre
-        // Avec des gants, un toucher malheureux ne doit rien faire perdre (mission 024). Sur une placette complète ou
-        // close, le formulaire n'est pas montré hors correction : il n'y a alors pas d'arbre en cours à perdre.
         val e = etat.ecran as? Ecran.Arbres ?: return
         val p = etat.tournee?.placette(e.plotId) ?: return
-        val formulaire = encours.rouvert || !(p.complete || p.estNotee)
-        if (formulaire && (encours.mb != null || encours.second != null || encours.photos.isNotEmpty())) {
-            if (p.arbres.any { it.rang == rang }) maj { copy(abandonDemande = rang) }
+        // Retoucher l'arbre qu'on corrige ne change rien : les changements en cours restent.
+        if (etat.arbre.rouvert && etat.arbre.rang == rang) return
+        if (arbreEntame()) {
+            if (p.arbres.any { it.rang == rang }) maj { copy(abandonDemande = Abandon.Rouvrir(rang)) }
             return
         }
         rouvrirSansDemander(rang)
     }
 
+    /**
+     * Vrai si quitter l'arbre en cours ferait perdre une saisie (mission 024). Un arbre rouvert n'est entamé que s'il a
+     * changé. Sur une placette complète ou close, le formulaire n'est pas montré hors correction.
+     */
+    private fun arbreEntame(): Boolean {
+        val e = etat.ecran as? Ecran.Arbres ?: return false
+        val p = etat.tournee?.placette(e.plotId) ?: return false
+        val a = etat.arbre
+        if (a.rouvert) {
+            val lu = p.arbres.lastOrNull { it.rang == a.rang } ?: return true
+            return a.essence?.nom != lu.essence || a.mb?.valeur != lu.mb || a.second?.valeur != lu.second ||
+                a.photos.isNotEmpty()
+        }
+        if (p.complete || p.estNotee) return false
+        return a.mb != null || a.second != null || a.photos.isNotEmpty()
+    }
+
     /** « Continuer cet arbre » : rien ne change. */
     fun continuerArbre() = maj { copy(abandonDemande = null) }
 
-    /** « Abandonner » : l'arbre touché est rouvert. */
+    /** « Abandonner » : le geste demandé est fait. */
     fun confirmerAbandon() {
-        val rang = etat.abandonDemande ?: return
+        val demande = etat.abandonDemande ?: return
         maj { copy(abandonDemande = null) }
-        rouvrirSansDemander(rang)
+        when (demande) {
+            is Abandon.Rouvrir -> rouvrirSansDemander(demande.rang)
+            // Les photos ne sont jetées que si la placette se clôt vraiment.
+            is Abandon.Clore -> if (cloreSansDemander(demande.plotId)) jeterArbreEnCours()
+            Abandon.Retour -> {
+                jeterArbreEnCours()
+                reculer()
+            }
+        }
+    }
+
+    private fun jeterArbreEnCours() {
+        etat.tournee?.let { t -> etat.arbre.photos.forEach { File(enAttente(t.code), it.fichier).delete() } }
+        maj { copy(arbre = ArbreEnCours(rang = arbre.rang, essence = derniereEssence)) }
     }
 
     private fun rouvrirSansDemander(rang: Int) {
@@ -673,7 +744,13 @@ class ControleurTournee(
         a.photos.forEach { File(enAttente(t.code), it.fichier).delete() }
         if (ancienne != null) {
             val gardeesTelles = a.photosGardees
-            rangerLesPhotosRemplacees(t.code, gardeesTelles, ancienne.photos - gardeesTelles.toSet())
+            try {
+                rangerLesPhotosRemplacees(t.code, gardeesTelles, ancienne.photos - gardeesTelles.toSet())
+            } catch (e: Exception) {
+                val alerte = "La correction est enregistrée, mais l'ancienne photo n'a pas pu être mise à part " +
+                    "(${e.message ?: e.javaClass.simpleName}) : le rendu sera refusé tant qu'elle reste."
+                maj { copy(avertissements = avertissements + alerte) }
+            }
         }
         // Le journal ne porte ni classe ni proposition de l'IA : MB et MR/MA seulement (plan 005, Q9).
         val valeur = JsonObject().apply {
@@ -743,14 +820,22 @@ class ControleurTournee(
     // --- Clore, rendre --------------------------------------------------------------------------------------------
 
     fun cloturerPlacette(plotId: String) {
-        val t = etat.tournee ?: return
-        val op = etat.operateur ?: return
-        val p = t.placette(plotId) ?: return
+        if ((etat.ecran as? Ecran.Arbres)?.plotId == plotId && arbreEntame()) {
+            maj { copy(abandonDemande = Abandon.Clore(plotId)) }
+            return
+        }
+        cloreSansDemander(plotId)
+    }
+
+    private fun cloreSansDemander(plotId: String): Boolean {
+        val t = etat.tournee ?: return false
+        val op = etat.operateur ?: return false
+        val p = t.placette(plotId) ?: return false
         try {
             echange.cloturerPlacette(travail(t.code), plotId)
         } catch (e: Exception) {
             maj { copy(erreur = refusDEcriture(e)) }
-            return
+            return false
         }
         val valeur = JsonObject().apply {
             addProperty("plot_id", plotId)
@@ -759,6 +844,7 @@ class ControleurTournee(
         ecrireJournal(t, uuids.tirer(horloge().toEpochMilli()), TypeLigne.PLACETTE_NOTEE, valeur, op, finDePlacette = true)
         recharger(t.code)
         maj { copy(ecran = Ecran.Placettes, erreur = null) }
+        return true
     }
 
     /**

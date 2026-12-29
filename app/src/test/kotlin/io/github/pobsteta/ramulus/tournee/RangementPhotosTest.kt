@@ -83,4 +83,19 @@ class RangementPhotosTest {
         RangementPhotos.migrer(dossier, public)
         verifierPublic(dossier, public)
     }
+
+    @Test
+    fun `disque plein, le message le dit et le fichier partiel est retire`() {
+        val (dossier, public) = tournee()
+        val erreur = assertFailsWith<IOException> {
+            RangementPhotos.migrer(dossier, public) { _, cible ->
+                cible.writeBytes(byteArrayOf(1))
+                throw IOException("write failed: ENOSPC (No space left on device)")
+            }
+        }
+        assertTrue(erreur.message!!.contains("place insuffisante"), erreur.message)
+        assertTrue(public.walk().none { it.name.endsWith(".partiel") })
+        contenus.forEach { (nom, o) -> assertContentEquals(o, File(dossier, nom).readBytes(), nom) }
+    }
+
 }
