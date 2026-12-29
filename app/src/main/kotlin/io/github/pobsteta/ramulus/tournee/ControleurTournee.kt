@@ -115,6 +115,8 @@ data class EtatTournee(
     /** Un refus ou un échec, en clair. */
     val erreur: String? = null,
     val rendu: ResultatRendu? = null,
+    /** Rang de l'arbre touché alors que l'arbre en cours est entamé : la question est posée (mission 024). */
+    val abandonDemande: Int? = null,
 )
 
 /**
@@ -528,6 +530,30 @@ class ControleurTournee(
      * (arbitrage du 2026-10-30) ; elle reste close.
      */
     fun rouvrirArbre(rang: Int) {
+        val encours = etat.arbre
+        // Avec des gants, un toucher malheureux ne doit rien faire perdre (mission 024). Sur une placette complète ou
+        // close, le formulaire n'est pas montré hors correction : il n'y a alors pas d'arbre en cours à perdre.
+        val e = etat.ecran as? Ecran.Arbres ?: return
+        val p = etat.tournee?.placette(e.plotId) ?: return
+        val formulaire = encours.rouvert || !(p.complete || p.estNotee)
+        if (formulaire && (encours.mb != null || encours.second != null || encours.photos.isNotEmpty())) {
+            if (p.arbres.any { it.rang == rang }) maj { copy(abandonDemande = rang) }
+            return
+        }
+        rouvrirSansDemander(rang)
+    }
+
+    /** « Continuer cet arbre » : rien ne change. */
+    fun continuerArbre() = maj { copy(abandonDemande = null) }
+
+    /** « Abandonner » : l'arbre touché est rouvert. */
+    fun confirmerAbandon() {
+        val rang = etat.abandonDemande ?: return
+        maj { copy(abandonDemande = null) }
+        rouvrirSansDemander(rang)
+    }
+
+    private fun rouvrirSansDemander(rang: Int) {
         val e = etat.ecran as? Ecran.Arbres ?: return
         val p = etat.tournee?.placette(e.plotId) ?: return
         val lu = p.arbres.lastOrNull { it.rang == rang } ?: return

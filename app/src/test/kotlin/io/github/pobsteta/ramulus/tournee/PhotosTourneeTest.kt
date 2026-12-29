@@ -383,4 +383,49 @@ class PhotosTourneeTest {
         assertEquals(1, racinePhotos.list()!!.size)
     }
 
+
+    // --- Mission 024 : confirmer avant d'abandonner l'arbre en cours ----------------------------------------------
+
+    /** Un arbre noté (rang 1), puis un autre en cours, sur la placette P001. */
+    private fun unArbreNote(): ControleurTournee = ouvrir("P001").also { saisir(it, "12"); it.enregistrerArbre() }
+
+    @Test
+    fun `toucher un autre arbre avec une note et une photo en cours ne change rien sans confirmation`() {
+        val c = unArbreNote()
+        c.choisirMb(Note(1))
+        c.ajouterPhoto(jpeg(3), emptyList())
+        val avant = c.etat.arbre
+        val fichier = c.fichierEnAttente(avant.photos.single())!!
+        c.rouvrirArbre(1)
+        assertEquals(1, c.etat.abandonDemande)
+        assertEquals(avant, c.etat.arbre)
+        assertTrue(fichier.isFile)
+        c.continuerArbre()
+        assertEquals(null, c.etat.abandonDemande)
+        assertEquals(avant, c.etat.arbre)
+        assertTrue(fichier.isFile)
+    }
+
+    @Test
+    fun `abandon confirme, l'arbre en cours et ses photos en attente sont abandonnes`() {
+        val c = unArbreNote()
+        c.ajouterPhoto(jpeg(3), emptyList())
+        val fichier = c.fichierEnAttente(c.etat.arbre.photos.single())!!
+        c.rouvrirArbre(1)
+        assertTrue(fichier.isFile)
+        c.confirmerAbandon()
+        assertEquals(null, c.etat.abandonDemande)
+        assertTrue(c.etat.arbre.rouvert)
+        assertEquals(1, c.etat.arbre.rang)
+        assertFalse(fichier.exists())
+    }
+
+    @Test
+    fun `arbre en cours vide, pas de question`() {
+        val c = unArbreNote()
+        c.rouvrirArbre(1)
+        assertEquals(null, c.etat.abandonDemande)
+        assertTrue(c.etat.arbre.rouvert)
+    }
+
 }
