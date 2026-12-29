@@ -231,7 +231,7 @@ class EchangeDeperisTest {
         val ecartes = json(v).getAsJsonArray("ecartes").map { it.asJsonObject["objet"].asString }
         assertEquals(listOf("centres"), ecartes)
         assertEquals(listOf("P001"), json(v).getAsJsonArray("placettes_signalees").map { it.asString }, "placette signalée")
-        assertEquals("P001", json(v).getAsJsonArray("ecartes").single().asJsonObject["plot_id"].asString)
+        assertEquals(listOf("P001"), json(v).getAsJsonArray("ecartes").single().asJsonObject.getAsJsonArray("plot_ids").map { it.asString })
         assertTrue(json(v).getAsJsonArray("messages").any { it.asString.contains("placette P001 signalée") })
         assertTrue(sortie.isFile, "un signalement n'empêche pas d'écrire le paquet")
         val union = json(EchangeDeperis.instantane(sortie))
@@ -279,5 +279,33 @@ class EchangeDeperisTest {
         }
         assertEquals(listOf("plan_modifie"), e.motifs)
         assertNull(premiereDifference(avant, json(EchangeDeperis.instantane(travail))))
+    }
+
+    @Test
+    fun `S3 - la notation ecartee dit sa placette, et la photo qui la suit n en dit aucune`(@TempDir tmp: File) {
+        val dossier = File(communs, "S3-fusion-conflit-uuid")
+        val v = EchangeDeperis.fusionner(
+            listOf(File(dossier, "EXEMPLE-2027-01-1.zip"), File(dossier, "EXEMPLE-2027-01-2.zip")),
+            depart1, "operateur-A", "exemple", File(tmp, "union.zip"),
+        )
+        val ecartes = json(v).getAsJsonArray("ecartes").map { it.asJsonObject }
+        val notation = ecartes.single { it["objet"].asString == "notations" }
+        assertEquals(listOf("P001"), notation.getAsJsonArray("plot_ids").map { it.asString })
+        assertTrue(ecartes.filter { it["objet"].asString == "photos" }.all { !it.has("plot_ids") })
+        assertTrue(json(v).getAsJsonArray("placettes_signalees").isEmpty, "une note écartée ne signale aucune placette")
+    }
+
+    @Test
+    fun `un centre de meme uuid sur deux placettes liste les deux placettes, sans separateur colle dans un texte`() {
+        fun paquet(plot: String): PaquetDeperis {
+            val centre = JsonObject().apply { addProperty("uuid", "u1"); addProperty("plot_id", plot); addProperty("fid", 1) }
+            val tables = JsonObject().apply {
+                add("centres", JsonObject().apply { add("lignes", JsonArray().also { it.add(centre) }) })
+            }
+            return PaquetDeperis(JsonObject().apply { add("tables", tables) }, emptyMap(), File("inutile.gpkg"), false)
+        }
+        val union = Fusion.unir(listOf(paquet("P/1"), paquet("P2")))
+        assertEquals(listOf("P/1", "P2"), union.ecartes.single().plotIds, "un plot_id peut contenir « / » : on garde une liste")
+        assertEquals(listOf("P/1", "P2"), union.placettesSignalees)
     }
 }

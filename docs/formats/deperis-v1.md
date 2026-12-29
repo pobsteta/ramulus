@@ -54,7 +54,7 @@ Somalie.
 | OGC GeoPackage : `application_id` = `0x47504B47` (« GPKG »), `user_version` de 10200 à 10499 (1.2 à 1.4) ; Ramulus ne change jamais ceux qu'a écrits Nemeton. Les exemples portent 10400, comme le GeoPackage d'exemple de Groma écrit par GDAL | OGC 12-128 Req. 2 ; Groma `exemples/inventaire_video/` ; Pascal, 2026-10-28 |
 | Nemeton écrit avec GDAL : `GEOMETRY_NAME=geom`, `FID=fid` (INTEGER PRIMARY KEY) pour toutes les tables | Groma § 2.2 ; ADR 0003 § 1 |
 | **`SPATIAL_INDEX=NO` sur `placettes` et `centres`** : ni table `rtree_*`, ni déclencheur R*Tree, ni ligne `gpkg_rtree_index` dans `gpkg_extensions`. Les déclencheurs de GDAL appellent `ST_IsEmpty`, `ST_MinX`… sur tout `UPDATE`, et un SQLite qui ne les déclare pas échoue (« no such function: ST_IsEmpty ») | Groma § 2.2 ; ADR 0003 § 1 ; cas R5 |
-| Ramulus écrit avec sqlite-jdbc, jamais avec le SQLite d'Android | Surculus ADR 0011 ; ADR 0003 § 1 |
+| Ramulus écrit avec sqlite-jdbc, jamais avec le SQLite d'Android | ADR 0011 de Surculus ; ADR 0003 § 1 |
 | `notations` et `contre_notations` sont des tables **`attributes`** : `data_type = 'attributes'` dans `gpkg_contents`, aucune ligne dans `gpkg_geometry_columns` | ADR 0004 ; OGC 12-128 |
 | Aucune colonne nommée `date` (mot réservé), quelle que soit la casse : `date_releve`, `date_notation`… | Groma § 2.1 ; cas R9 |
 | Horodatages : type déclaré `DATETIME`, texte ISO 8601 en UTC suffixé `Z`, millisecondes facultatives : `2027-07-06T09:12:00.000Z` (forme de GDAL) | OGC 12-128 ; Surculus (instants UTC) |
@@ -218,6 +218,17 @@ motif `classe_saisie`, et le fichier reste intact (cas T2, deux saisies). Ce mot
 contrôle d'un paquet rendu ne le produit jamais, une classe fausse y reste `classe_differente_abaque` (R2) et une
 classe juste y est acceptée. Les autres refus d'une note à l'enregistrement sont ceux du catalogue.
 
+**Corriger une note** (mission 015, `remplacerNotation`) : la note à corriger est retirée de la copie de travail et la
+nouvelle ajoutée, dans une seule transaction ; il ne reste qu'une ligne par arbre. Deux motifs du catalogue servent
+aussi à l'écriture, sans que le contrôle d'un paquet rendu les produise de cette façon :
+
+- `uuid_duplique` : la nouvelle note porte l'`uuid` de la note qu'elle remplace (une correction porte un nouvel `uuid`) ;
+- `rattachement_invalide` : la note à corriger est absente de la copie de travail, ou la correction n'a pas le même
+  `plot_id` ou le même `rang` que la note qu'elle remplace ; la clôture d'une placette (`cloturerPlacette`) dont le
+  `plot_id` est absent de `placettes` est refusée avec le même motif.
+
+Dans tous ces cas la copie de travail reste intacte.
+
 ## Import par Nemeton
 
 Tout ou rien ; rejouable sans doublon (union sur l'`uuid`) ; refus d'un paquet dont ce que Nemeton a écrit a changé,
@@ -288,8 +299,8 @@ Le même catalogue est dans le schéma (`x-motifs`) ; un test vérifie qu'ils di
 | `classe_differente_abaque` | refusé | classe différente de l'abaque (R2) |
 | `classe_saisie` | refusé | à l'enregistrement par Ramulus seulement : note qui arrive avec une classe déjà remplie, juste ou fausse (T2) |
 | `ia_incomplete` | refusé | colonnes de l'IA ni toutes vides ni toutes remplies |
-| `uuid_duplique` | refusé | même `uuid` deux fois dans une table |
-| `rattachement_invalide` | refusé | `plot_id` absent de `placettes`, ou `rang` > `nb_arbres` |
+| `uuid_duplique` | refusé | même `uuid` deux fois dans une table ; à l'écriture d'une correction de note, la nouvelle porte l'`uuid` de la note qu'elle remplace (une correction porte un nouvel `uuid`) |
+| `rattachement_invalide` | refusé | `plot_id` absent de `placettes`, ou `rang` > `nb_arbres` ; à l'écriture seulement : clôture d'une placette dont le `plot_id` est absent, note à corriger absente, ou correction qui change de placette ou de rang |
 | `plan_modifie` | refusé | ce que Nemeton a écrit est revenu changé (R1) |
 | `photo_absente` | refusé | photo citée absente du `.zip` (R10a) |
 | `empreinte_photo_differente` | refusé | SHA-256 différent de celui cité (R10b) |
@@ -318,7 +329,7 @@ Un paquet est **refusé** s'il porte au moins un motif de refus, **signalé** s'
 | `geom`, `fid`, `SPATIAL_INDEX=NO`, déclencheurs R*Tree et SQLite d'Android | Groma, `briefs/vers-nemeton/2026-10-12-inventaire-video.md`, § 2.2 |
 | `date` mot réservé ; colonnes de plan `wgt`, `ip`, `stratum`, `strat_*`, jamais modifiées | Groma, même brief, § 2.1 ; `core/src/groma/donnees/inventaire_video.schema.json` (types) |
 | Version unique au niveau du fichier, N lit N+1 ; repère lu dans `gpkg_spatial_ref_sys` ; tables enregistrées dans `gpkg_contents` (`features` ou `attributes`), clé INTEGER | Surculus `docs/adr/0007-*`, « Règles » (Version, Repère, Conformité GeoPackage) |
-| Écriture avec sqlite-jdbc ; comparaison des fichiers par leur contenu, jamais par empreinte | Surculus `docs/adr/0011-*`, « Règles » |
+| Écriture avec sqlite-jdbc ; comparaison des fichiers par leur contenu, jamais par empreinte | ADR 0011 de Surculus (`docs/adr/0011-*`), « Règles » |
 | UUID v7 ; union sur l'`uuid` ; conflit jamais résolu en silence | Surculus `docs/adr/0005-*`, « Règles » ; notre ADR 0005 |
 | Version entière à partir de 1 ; motifs en codes lus par les tests ; motif `uuid_contenu_different` ; empreinte SHA-256 en 64 chiffres hexadécimaux minuscules ; nom de fichier par le code de la tournée | Surculus `docs/formats/sursync-v1.md` |
 

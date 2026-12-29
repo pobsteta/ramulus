@@ -1,4 +1,4 @@
-# Règles R8 propres à Ramulus, reprises de Surculus app/proguard-rules.pro (commit 3c01f4b, ADR 0011).
+# Règles R8 propres à Ramulus, reprises de Surculus app/proguard-rules.pro (commit 3c01f4b, ADR 0011 de Surculus).
 
 # sqlite-jdbc. Le code natif (libsqlitejdbc.so, JNI) cherche par leur nom des classes, des champs et des
 # méthodes de org.sqlite : NativeDB et ses rappels (Function, Collation, ProgressHandler, BusyHandler…), les

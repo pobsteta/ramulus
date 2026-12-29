@@ -12,7 +12,7 @@ import java.io.File
  * statiques pour la JVM, des résultats en texte JSON, et, pour une écriture refusée, une [EchangeRefuse] dont le
  * message commence par le code du motif ; le fichier reste alors tel qu'il était.
  *
- * Le fichier est lu et écrit avec `sqlite-jdbc`, jamais avec le SQLite d'Android (Surculus ADR 0011). Aucune
+ * Le fichier est lu et écrit avec `sqlite-jdbc`, jamais avec le SQLite d'Android (ADR 0011 de Surculus). Aucune
  * photo ne quitte l'appareil : les photos du `.zip` viennent du dossier local donné à [rendre] (ADR 0006).
  *
  * Coordonnées : EPSG:2154, X = est, Y = nord, en mètres, partout (jamais de latitude ni de longitude à l'écriture).
@@ -38,7 +38,7 @@ object EchangeDeperis {
 
     /**
      * Union sur l'`uuid` de paquets rendus, contrôlée comme un paquet, et écrite dans `sortie` sauf refus.
-     * Rend `{"verdict", "motifs", "messages", "ecartes": [{"objet", "cle", "message", "plot_id" (centres)}], "placettes_signalees": ["P001"]}`.
+     * Rend `{"verdict", "motifs", "messages", "ecartes": [{"objet", "cle", "message", "plot_ids" (placettes de la ligne écartée, absent pour une photo)}], "placettes_signalees": ["P001"]}`.
      */
     @JvmStatic
     fun fusionner(zips: List<File>, depart: File, operateur: String, versionRamulus: String, sortie: File): String {
@@ -164,7 +164,7 @@ object EchangeDeperis {
                 "ecartes",
                 JsonArray().also { a ->
                     ecartes.forEach { e ->
-                        a.add(JsonObject().also { x -> x.addProperty("objet", e.objet); x.addProperty("cle", e.cle); x.addProperty("message", e.message); e.plotId?.let { p -> x.addProperty("plot_id", p) } })
+                        a.add(JsonObject().also { x -> x.addProperty("objet", e.objet); x.addProperty("cle", e.cle); x.addProperty("message", e.message); if (e.plotIds.isNotEmpty()) x.add("plot_ids", JsonArray().also { l -> e.plotIds.forEach { l.add(it) } }) })
                     }
                 },
             )
