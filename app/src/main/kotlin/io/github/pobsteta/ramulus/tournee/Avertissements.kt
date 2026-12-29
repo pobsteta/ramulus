@@ -7,18 +7,16 @@ import java.time.LocalDate
 /** Les avertissements de saison : jamais un blocage (spec § 4 ; Pascal, 2026-10-28, SA1 et SA2). */
 object Avertissements {
     /**
-     * **Calendrier provisoire** : aucune source ne donne de dates pour « été » ni « hiver » (saison-deperis.yaml,
-     * E2). Valeur de travail, à fixer par Pascal : été = mai à septembre, hiver = novembre à mars ; avril et octobre
-     * ne donnent aucun avertissement.
+     * Calendrier tranché par Pascal le 2026-12-29 (SA1) : été d'avril à octobre, hiver de novembre à mars. Aucune
+     * source du DSF ne donne ces dates (saison-deperis.yaml, E2) : c'est sa décision.
      */
-    private val MOIS_ETE = 5..9
-    private val MOIS_HIVER = listOf(11, 12, 1, 2, 3)
+    private val MOIS_ETE = 4..10
 
     /** SA1 : la saison de la campagne ne correspond pas à la date du jour. `null` si tout va bien. */
     fun saisonEtDate(saison: Saison, jour: LocalDate): String? {
         val mois = jour.monthValue
         val ecart = when (saison) {
-            Saison.ETE -> mois in MOIS_HIVER
+            Saison.ETE -> mois !in MOIS_ETE
             Saison.HIVER -> mois in MOIS_ETE
         }
         if (!ecart) return null

@@ -55,6 +55,14 @@ non_trouve:
   - "Aucune date ni aucun mois pour « été » ou « hiver » dans S1, S2 ni les pages 1-2 de la fiche S4."
   - "Aucune consigne du DSF sur la notation d'une essence feuillue à fiche d'été seule en hiver."
 
+tranche:
+  - id: SA1-calendrier
+    valeur: "été : d'avril à octobre ; hiver : de novembre à mars (tous les mois sont couverts)"
+    par: "Pascal"
+    le: "2026-12-29"
+    citation: "« oui, je confirme les deux saisons mais ajoute avril et octobre a été »"
+    portee: "Décision de Pascal, non une règle du DSF (E2 reste vrai). Sert au seul avertissement, sans blocage."
+
 a_trancher:
   - id: SA1
     question: "Que fait Ramulus quand la saison de la campagne ne correspond pas à la date du jour ?"
