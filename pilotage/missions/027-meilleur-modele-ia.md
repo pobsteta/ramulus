@@ -20,7 +20,7 @@ qui fasse nettement mieux qu'une réponse sans image et trouve des arbres morts,
 
 ## Ma réponse d'abord
 
-_Rempli par Pascal seul, avant de lire le travail de l'agent._
+« une efficacité dans le classement » (Pascal, 2026-12-29)
 
 ## L'Homme
 
