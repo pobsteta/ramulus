@@ -135,6 +135,8 @@ class ControleurTournee(
     private val horloge: () -> Instant = { Instant.now() },
     private val uuids: UuidV7 = UuidV7(),
     private val zone: ZoneId = ZoneId.of("Europe/Paris"),
+    /** `Documents/Ramulus/` (ADR 0006) ; `null` : les photos restent dans l'application. */
+    private val photosPubliques: File? = null,
 ) {
     // L'état vit dans un StateFlow, pas dans un State de Compose : il s'écrit depuis le fil de travail (demarrer(), les
     // gestes) et se lit depuis l'écran (collectAsState) sans dépendre du snapshot où le contrôleur est né.
@@ -156,14 +158,14 @@ class ControleurTournee(
     private fun depart(code: String) = File(dossier(code), "depart/deperis.gpkg")
     private fun travail(code: String) = File(dossier(code), "travail/deperis.gpkg")
     /** La racine des photos rendues : `racinePhotos/photos/<uuid>_<n>.jpg` (contrat de `EchangeDeperis.rendre`). */
-    private fun photos(code: String) = File(dossier(code), "photos")
+    private fun photos(code: String) = RangementPhotos.racine(dossier(code))
     private fun dossierPhotos(code: String) = File(photos(code), NomsPhotos.DOSSIER)
     private fun enAttente(code: String) = File(dossier(code), "photos-en-attente")
     /**
      * Les photos qu'une correction a reprises : hors de `photos/` (le rendu, R10c, y tient tout fichier pour une photo à
      * citer), mais gardées sur l'appareil plutôt qu'effacées.
      */
-    private fun remplacees(code: String) = File(dossier(code), "photos-remplacees")
+    private fun remplacees(code: String) = RangementPhotos.remplacees(dossier(code))
 
     @Synchronized
     private fun maj(f: EtatTournee.() -> EtatTournee) {
@@ -178,6 +180,8 @@ class ControleurTournee(
     /** Au lancement : le nom de l'opérateur s'il manque, sinon l'accueil avec les tournées à reprendre. */
     fun demarrer() {
         val nom = stock.lire()?.takeIf { it.isNotBlank() }
+        // Les photos déjà prises rejoignent Documents/Ramulus ; un échec les laisse où elles sont (redit à l'ouverture).
+        racine.listFiles { f -> File(f, "travail/deperis.gpkg").exists() }.orEmpty().forEach { rangerSousDocuments(it.name) }
         maj { copy(operateur = nom, enCours = tourneesEnCours(), ecran = if (nom == null) Ecran.Operateur else Ecran.Accueil) }
     }
 
@@ -221,8 +225,10 @@ class ControleurTournee(
             val avert = buildList {
                 if (reprise) add("Tournée déjà ouverte : votre travail est repris, rien n'est écrasé.")
                 if (statut == "signale") addAll(messages(verdict))
-            }
+            }.toMutableList()
+            rangerSousDocuments(lue.code)?.let(avert::add)
             val courante = if (reprise) LectureTournee.depuis(echange.instantane(travail(lue.code))) else lue
+            mettreAPartLesOrphelines(courante)?.let(avert::add)
             maj { copy(tournee = courante, ecran = Ecran.Placettes, erreur = null, avertissements = avert, rendu = null) }
         } catch (e: Exception) {
             maj { copy(erreur = "Ce fichier ne s'ouvre pas : ${e.message ?: e.javaClass.simpleName}") }
@@ -233,11 +239,43 @@ class ControleurTournee(
 
     fun reprendre(code: String) {
         try {
+            val alerte = rangerSousDocuments(code)
             val lue = LectureTournee.depuis(echange.instantane(travail(code)))
-            maj { copy(tournee = lue, ecran = Ecran.Placettes, erreur = null, avertissements = emptyList(), rendu = null) }
+            val avert = listOfNotNull(alerte, mettreAPartLesOrphelines(lue))
+            maj { copy(tournee = lue, ecran = Ecran.Placettes, erreur = null, avertissements = avert, rendu = null) }
         } catch (e: Exception) {
             maj { copy(erreur = "Cette tournée ne se rouvre pas : ${e.message ?: e.javaClass.simpleName}") }
         }
+    }
+
+    /** Migre les photos de la tournée sous `Documents/Ramulus/<code>/` ; rend l'avertissement si c'est impossible. */
+    private fun rangerSousDocuments(code: String): String? {
+        val public = photosPubliques ?: return null
+        return try {
+            RangementPhotos.migrer(dossier(code), File(public, code))
+            null
+        } catch (e: Exception) {
+            if (photos(code).startsWith(public)) {
+                "Documents/Ramulus n'est pas accessible : les photos ne peuvent pas être lues ou écrites (${e.message})."
+            } else {
+                "Documents/Ramulus n'est pas accessible : les photos restent dans l'application et seraient perdues " +
+                    "avec elle (${e.message})."
+            }
+        }
+    }
+
+    /**
+     * Une photo de `photos/` qu'aucune note de la copie de travail ne cite (plantage entre la photo et la note) va dans
+     * `photos-remplacees/` : jamais effacée, et le rendu n'est plus refusé `photo_non_citee` pour elle.
+     */
+    private fun mettreAPartLesOrphelines(t: TourneeLue): String? = try {
+        val citees = t.placettes.flatMap { p -> p.arbres.flatMap { it.photos } }.toSet()
+        File(photos(t.code), NomsPhotos.DOSSIER).listFiles { f -> f.isFile }.orEmpty()
+            .filter { "${NomsPhotos.DOSSIER}/${it.name}" !in citees }
+            .forEach { RangementPhotos.mettreAPart(it, remplacees(t.code)) }
+        null
+    } catch (e: Exception) {
+        "Une photo sans note n'a pas pu être mise à part : ${e.message ?: e.javaClass.simpleName}"
     }
 
     private fun tourneesEnCours(): List<TourneeEnCours> =
@@ -656,16 +694,8 @@ class ControleurTournee(
     private fun rangerLesPhotosRemplacees(code: String, gardees: List<String>, reprises: List<String>) {
         gardees.forEach { File(photos(code), it).delete() }
         if (reprises.isEmpty()) return
-        val archive = remplacees(code).also { it.mkdirs() }
-        reprises.forEach { nom ->
-            val f = File(photos(code), nom)
-            if (!f.exists()) return@forEach
-            val cible = File(archive, f.name)
-            if (!f.renameTo(cible)) {
-                f.copyTo(cible, overwrite = true)
-                f.delete()
-            }
-        }
+        reprises.map { File(photos(code), it) }.filter { it.exists() }
+            .forEach { RangementPhotos.mettreAPart(it, remplacees(code)) }
     }
 
     /** Vrai si la ligne du journal est la photo `nom` de la note `noteUuid`. */

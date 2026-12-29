@@ -102,3 +102,16 @@ La table d'origine est gardée, et cet ajout la corrige (PV2) :
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Ajout du 2026-12-29 : l'écart provisoire de la mission 008 est levé (mission 023)
+
+Les photos sont rangées sous `Documents/Ramulus/<code_tournee>/photos/`, avec un `.nomedia` au-dessus, et les photos
+reprises ou sans note sous `.../photos-remplacees/`. Elles ne sont jamais effacées, survivent à une désinstallation et
+ne sont envoyées nulle part. Un dossier par tournée garde la forme attendue par le rendu (`photos/<uuid>_<n>.jpg`).
+Les photos déjà prises sont migrées au lancement : copie, empreinte SHA-256 vérifiée, puis seulement retrait de
+l'original.
+
+Limites, sans permission nouvelle : si `Documents/Ramulus/` n'est pas inscriptible (Android 10 ; Android 8 et 9 tant
+que l'autorisation de stockage, demandée au rendu, n'est pas accordée), les photos restent dans l'application et
+l'opérateur est averti. Non essayé sur téléphone. Une photo sous `Documents/` est visible d'un gestionnaire de
+fichiers, qui peut aussi la supprimer.

@@ -1,6 +1,7 @@
 package io.github.pobsteta.ramulus
 
 import android.os.Bundle
+import android.os.Environment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,6 +54,10 @@ class MainActivity : ComponentActivity() {
                         stock = StockOperateurPrefs(ctx),
                         export = ExportDocuments(ctx),
                         versionRamulus = version,
+                        photosPubliques = File(
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+                            Destination.DOSSIER,
+                        ),
                     ),
                 )
             }

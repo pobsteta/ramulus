@@ -20,6 +20,7 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -109,9 +110,11 @@ class PhotosTourneeTest {
         }
     }
 
+    private var photosPubliques: File? = null
+
     private fun controleur() = ControleurTournee(
         racine = File(tmp, "tournees"), echange = echange, journal = journal, stock = StockFixe(),
-        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant },
+        export = ExportCopie(File(tmp, "documents").also { it.mkdirs() }), versionRamulus = "test", horloge = { maintenant }, photosPubliques = photosPubliques,
     ).also { it.demarrer() }
 
     private fun ouvrir(plot: String = "P003"): ControleurTournee {
@@ -311,4 +314,73 @@ class PhotosTourneeTest {
         assertFalse(c.ajouterPhoto(jpeg(1), emptyList(), cible2))
         assertTrue(c.etat.arbre.photos.isEmpty())
     }
+
+    // --- Mission 023 : Documents/Ramulus et photos orphelines ----------------------------------------------------
+
+    private val code = "EXEMPLE-2027-01"
+    private val documents get() = File(tmp, "Documents/Ramulus")
+
+    private fun noterAvecPhoto(c: ControleurTournee) {
+        saisir(c, "12")
+        c.ajouterPhoto(jpeg(1), emptyList())
+        c.enregistrerArbre()
+    }
+
+    private fun rendreSansRefus(c: ControleurTournee) {
+        c.rendre()
+        val r = c.etat.rendu!!
+        assertFalse(r.refuse, "verdict : ${r.verdict} ${r.motifs}")
+        assertTrue(r.motifs.none { it.contains("photo", ignoreCase = true) }, "motifs : ${r.motifs}")
+    }
+
+    @Test
+    fun `une photo prise est rangee sous Documents Ramulus avec un nomedia, et le rendu passe`() {
+        photosPubliques = documents
+        val c = ouvrir("P001")
+        noterAvecPhoto(c)
+        assertEquals(1, File(documents, "$code/photos").list()!!.size)
+        assertTrue(File(documents, "$code/.nomedia").isFile)
+        assertTrue(racinePhotos.list().isNullOrEmpty())
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `les photos deja prises sont deplacees au lancement, meme SHA-256`() {
+        noterAvecPhoto(ouvrir("P001"))
+        val ancienne = racinePhotos.listFiles()!!.single()
+        val empreinte = Empreinte.sha256(ancienne.readBytes())
+        photosPubliques = documents
+        val c = controleur()
+        assertFalse(ancienne.exists())
+        assertEquals(empreinte, Empreinte.sha256(File(documents, "$code/photos/${ancienne.name}").readBytes()))
+        c.reprendre(code)
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `une photo orpheline est mise a part a l'ouverture, jamais effacee, et le rendu est accepte`() {
+        photosPubliques = documents
+        noterAvecPhoto(ouvrir("P001"))
+        val orpheline = File(documents, "$code/photos/orpheline_1.jpg").apply { writeBytes(jpeg(7)) }
+        val octets = orpheline.readBytes()
+        val c = controleur()
+        c.reprendre(code)
+        assertFalse(orpheline.exists())
+        assertContentEquals(octets, File(documents, "$code/photos-remplacees/orpheline_1.jpg").readBytes())
+        assertEquals(1, File(documents, "$code/photos").list()!!.size, "la photo citée reste")
+        rendreSansRefus(c)
+    }
+
+    @Test
+    fun `Documents inaccessible, les photos restent dans l'application et l'operateur est averti`() {
+        photosPubliques = File(tmp, "pas-un-dossier").apply { writeText("x") }
+        val c = ouvrir("P001")
+        assertTrue(c.etat.avertissements.any { it.contains("Documents/Ramulus") } || run {
+            c.reprendre(code); c.etat.avertissements.any { it.contains("Documents/Ramulus") }
+        })
+        c.versArbres("P001")
+        noterAvecPhoto(c)
+        assertEquals(1, racinePhotos.list()!!.size)
+    }
+
 }
