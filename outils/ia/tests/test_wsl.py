@@ -103,3 +103,18 @@ def test_intervalles_encadrent():
     preds = wsl_mesure.imbriquee_ridge([v], ex, charger_abaque(ABAQUE), list(range(len(ex))))
     ic = wsl_mesure.intervalles(ex, preds, tirages=200)
     assert all(0 <= bas <= haut <= 1 for bas, haut in ic.values())
+
+
+def test_ecart_apparie_nul_contre_soi_et_positif_contre_faux():
+    ex, v = _jeu()
+    preds = wsl_mesure.imbriquee_ridge([v], ex, charger_abaque(ABAQUE), list(range(len(ex))))
+    assert wsl_mesure.ecart_apparie(ex, preds, preds, tirages=50) == {"ecart": 0.0, "ic95": [0.0, 0.0]}
+    juste = {i: wsl_mesure.Prediction(e.id, 0, 0, e.classe, 0, "", []) for i, e in enumerate(ex)}
+    faux = {i: wsl_mesure.Prediction(e.id, 0, 0, "?", 0, "", []) for i, e in enumerate(ex)}
+    assert wsl_mesure.ecart_apparie(ex, juste, faux, tirages=50) == {"ecart": 1.0, "ic95": [1.0, 1.0]}
+
+
+def test_perte_par_classe():
+    ex, _ = _jeu(1, 6)
+    r = wsl_mesure.perte_par_classe(ex, np.arange(6.0), list(range(6)))
+    assert r["F"] == {"n": 1, "quartiles": [5.0, 5.0, 5.0]}

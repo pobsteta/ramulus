@@ -46,6 +46,19 @@ def intervalles(ex: list[Exemple], preds: dict, tirages: int = TIRAGES, graine: 
     return {"exacte": ic(1, 0), "rappel_f": ic(3, 2), "rappel_def": ic(5, 4)}
 
 
+def ecart_apparie(ex: list[Exemple], preds: dict, ref: dict, tirages: int = TIRAGES, graine: int = 408) -> dict:
+    """Écart de classes identiques avec la référence, sur les mêmes photos, fiches rééchantillonnées (95 %)."""
+    par_fiche: dict[str, list[int]] = {}
+    for i in preds:
+        par_fiche.setdefault(ex[i].fiche, []).append(i)
+    t = np.array([[len(l), sum(int(preds[i].classe == ex[i].classe) - int(ref[i].classe == ex[i].classe) for i in l)]
+                  for l in par_fiche.values()], dtype=float)
+    rng = np.random.default_rng(graine)
+    s = t[rng.integers(0, len(t), (tirages, len(t)))].sum(1)
+    return {"ecart": round(float(t[:, 1].sum() / t[:, 0].sum()), 3),
+            "ic95": [round(float(q), 3) for q in np.percentile(s[:, 1] / s[:, 0], (2.5, 97.5))]}
+
+
 def imbriquee_vote(jeux: list[Jeu], abaque, evaluees: list[int]) -> dict:
     """La mesure de la 026 ; avec plusieurs jeux (poids de la perte), le poids se choisit aussi sans la fiche testée."""
     preds: dict[int, Prediction] = {}
@@ -119,6 +132,16 @@ def avec_perte(v: np.ndarray, perte: np.ndarray, poids: float) -> np.ndarray:
     return np.hstack([normer(v), poids * (np.asarray(perte, dtype=np.float64)[:, None] / 100.0 - 0.3) * 4.0])
 
 
+def perte_par_classe(ex: list[Exemple], perte: np.ndarray, evaluees: list[int]) -> dict:
+    """Quartiles de la perte prédite sur les photos DSF, par classe imprimée (des agrégats, aucune photo)."""
+    out = {}
+    for c in CLASSES:
+        v = [float(perte[i]) for i in evaluees if ex[i].classe == c]
+        if v:
+            out[c] = {"n": len(v), "quartiles": [round(float(q), 1) for q in np.percentile(v, (25, 50, 75))]}
+    return out
+
+
 def controle_suisse(z) -> dict:
     """Erreur absolue moyenne et corrélation sur des arbres jamais vus, face à la médiane de l'essence sans image."""
     vu = z["vu"].astype(bool)     # image quasi identique à une image d'apprentissage : retirée du contrôle
@@ -159,22 +182,25 @@ def jugement_dsf(gele, ajuste) -> dict:
     ess = np.array([[e.essence == s for s in essences] for e in ex], dtype=float) * 0.5
     entrees = {"a_gele": [va], "b_ajuste": [vb], "c_ajuste_perte": [avec_perte(vb, perte, w) for w in POIDS_PERTE]}
     res: dict = {}
+    ref = predire_lofo(Jeu(ex, va), None, Regle(1, "mediane", False, "essence"), abaque, sur=evaluees,
+                       replis=REPLIS["essence"], sans_image=True)
 
     def noter(nom, preds):
         m = mesurer(ex, preds)
         res[nom] = {**{k: v for k, v in m.items() if k != "confusion"}, "confusion": m["confusion"],
-                    "ic95": intervalles(ex, preds), "passe": passe(m)}
+                    "ic95": intervalles(ex, preds), "passe": passe(m),
+                    "contre_sans_image": ecart_apparie(ex, preds, ref)}
         print(f"{nom:<24} exacte {m['exacte']}/{m['n']} ({m['exacte'] / m['n']:.1%}) {res[nom]['ic95']['exacte']}  "
               f"F {m['rappel_f']}/{m['n_f']}  D-E-F {m['rappel_def']}/{m['n_def']}  passe={passe(m)}", flush=True)
 
-    noter("sans_image", predire_lofo(Jeu(ex, va), None, Regle(1, "mediane", False, "essence"), abaque,
-                                     sur=evaluees, replis=REPLIS["essence"], sans_image=True))
+    noter("sans_image", ref)
     for nom, liste in entrees.items():
         noter(f"{nom}/vote", imbriquee_vote([Jeu(ex, v) for v in liste], abaque, evaluees))
         xs = [np.hstack([v if nom.startswith("c") else normer(v), ess]) for v in liste]
         noter(f"{nom}/ridge", imbriquee_ridge(xs, ex, abaque, evaluees))
     noter("perte_seule/ridge", imbriquee_ridge(
         [np.hstack([avec_perte(vb, perte, 1.0)[:, -1:], ess])], ex, abaque, evaluees))
+    res["perte_predite_par_classe"] = perte_par_classe(ex, perte, evaluees)
     return res
 
 

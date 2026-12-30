@@ -25,10 +25,9 @@
 
 ## En cours
 
-- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · reprise par la mission 408 (2026-12-30) avec les photos du WSL : outils écrits, calcul lancé, rapport à venir
-
 ## En revue
 
+- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · mission 408, PR 36 : [essai négatif](../docs/essais/2026-12-30-modele-photos-wsl.md), aucune variante ne passe (au mieux 39 % de classes identiques, 1 arbre F sur 26), rien dans l'application
 - **021** `dev` · réserves mineures de l'échange · [fiche](missions/021-mineurs-echange.md) · mission 394, branche
   `mission/394`.
 - **023** `dev` · photos sous `Documents/Ramulus/` et photos orphelines ·
