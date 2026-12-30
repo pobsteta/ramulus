@@ -87,6 +87,8 @@ def apprendre(x: np.ndarray, y: np.ndarray) -> None:
                 if isinstance(c, keras.layers.BatchNormalization):
                     c.trainable = False
         # sortie 1 (vecteur) sans perte ; sortie 2 : perte de feuillage / 100
+        # Optimiseur neuf à chaque époque (compile dans la boucle) : ses moments AdamW repartent de zéro, avec ou
+        # sans coupure ; le point de reprise ne garde que les poids. C'est ce qui a produit le modèle mesuré.
         modele.compile(optimizer=keras.optimizers.AdamW(1e-4 if fine else 1e-3, weight_decay=1e-4),
                        loss=[None, keras.losses.Huber(delta=0.1)])
         keras.utils.set_random_seed(GRAINE + epoque)

@@ -1,42 +1,44 @@
 """Mission 408 : lecture des lots suisses, découpage sans fuite, critère et têtes. Aucune donnée réelle ici."""
 import numpy as np
+import pytest
 
 import wsl
 import wsl_mesure
 from tete import Exemple, Jeu, charger_abaque
-from sources import ABAQUE
+from sources import ABAQUE, DSF
 
+# Noms, numéros, notes, codes et remarques ci-dessous sont inventés.
 KRB = [("Kassetten Nr", "Baumart", "Verlichtung", "Bemerkungen", "filename"),
-       (1, "Fichte (Kamm)", 10, None, "Krb_1"),
-       (1, "Bu", None, None, "Krb_2"),                                   # sans note
-       (2, "Wey-Fö", 40, "2 Bäume 25% und 40% Verlichtung", "Krb_3"),    # deux arbres
-       (2, "Es", 999, None, "Krb_4")]
-CODES = [("CODE", "LFI", "EK", "NAME"), (99, 50, 10, "Buche"), (10, 7, 50, "Fichte, Rottanne")]
+       (1, "Fichte (Kamm)", 17, None, "img_a"),
+       (1, "Bu", None, None, "img_b"),                          # sans note
+       (2, "Wey-Fö", 43, "exemple : deux Bäume", "img_c"),      # deux arbres
+       (2, "Es", 999, None, "img_d")]
+CODES = [("CODE", "LFI", "EK", "NAME"), (901, 71, 72, "Buche"), (902, 73, 71, "Fichte, Rottanne")]
 PARC = [("Baumnum", "Art", "Alle", "NBV", "Parc", "Diascan"),
-        (101, 50, 999, 20, "Br", "Br001"),      # Alle absent : NBV
-        (101, 50, 30, 10, "Br", "Br002"),       # même arbre, autre année
-        (102, 50, 5, 5, "Br", "Br003"),
-        (103, 50, 60, 60, "Br", "Br003"),       # notes contradictoires : écartée
-        (104, 50, 999, 999, "Br", "Br004")]
+        (901, 71, 999, 23, "Xx", "Xx901"),      # Alle absent : NBV
+        (901, 71, 37, 11, "Xx", "Xx902"),       # même arbre, autre année
+        (902, 71, 7, 7, "Xx", "Xx903"),
+        (903, 71, 63, 63, "Xx", "Xx903"),       # notes contradictoires : écartée
+        (904, 71, 999, 999, "Xx", "Xx904")]
 
 
 def test_kronenbilder():
     p = wsl.lire_kronenbilder(KRB)
-    assert [(x.nom, x.perte, x.essence, x.groupe) for x in p] == [("Krb_1", 10, "Épicéa", "K1")]
+    assert [(x.nom, x.perte, x.essence, x.groupe) for x in p] == [("img_a", 17, "Épicéa", "K1")]
 
 
 def test_parcours_art_par_lfi_et_contradictions():
     p = wsl.lire_parcours(PARC, CODES)
-    assert [(x.nom, x.perte) for x in p] == [("Br001", 20), ("Br002", 30)]
-    assert {x.essence for x in p} == {"Hêtre"}          # LFI 50, pas EK 50 (épicéa)
-    assert {x.groupe for x in p} == {"PBr-101"}
+    assert [(x.nom, x.perte) for x in p] == [("Xx901", 23), ("Xx902", 37)]
+    assert {x.essence for x in p} == {"Hêtre"}          # par LFI, pas par EK (qui dirait épicéa)
+    assert {x.groupe for x in p} == {"PXx-901"}
 
 
 def test_sanasilva_mediane_et_essence():
-    lignes = [["", ""], ["OBS", "BANR", "MITTEL", "MEDIAN"], ["", "", "", ""], ["", 2.0, 73.3, 72.5]]
-    esp = wsl.essences_sanasilva([["Baum-Nr.", "Baumart"], [2.0, 50.0]], wsl.especes_par_code(CODES))
+    lignes = [["", ""], ["OBS", "BANR", "MITTEL", "MEDIAN"], ["", "", "", ""], ["", 907.0, 41.7, 43.5]]
+    esp = wsl.essences_sanasilva([["Baum-Nr.", "Baumart"], [907.0, 71.0]], wsl.especes_par_code(CODES))
     p = wsl.lire_sanasilva(lignes, esp)
-    assert [(x.nom, x.perte, x.essence) for x in p] == [("Urmeter_002", 72.5, "Hêtre")]
+    assert [(x.nom, x.perte, x.essence) for x in p] == [("Urmeter_907", 43.5, "Hêtre")]
 
 
 def test_un_arbre_ne_se_partage_jamais():
@@ -55,8 +57,8 @@ def test_image_en_double_reperee():
 
 def test_comparaison_nomme_sanasilva(tmp_path):
     f = tmp_path / "n.csv"
-    f.write_text("photo,perte,la,ok\n2,72.5,TRUE,TRUE\nBr9,10,TRUE,TRUE\n", encoding="utf-8")
-    c = wsl.comparer([wsl.Photo("Urmeter_002", "sanasilva", "Hêtre", 72.5, "x")], f)
+    f.write_text("photo,perte,la,ok\n907,43.5,TRUE,TRUE\nXx909,17,TRUE,TRUE\n", encoding="utf-8")
+    c = wsl.comparer([wsl.Photo("Urmeter_907", "sanasilva", "Hêtre", 43.5, "x")], f)
     assert (c["communs"], c["notes_differentes"], c["seulement_ancien"]) == (1, 0, 1)
 
 
@@ -118,3 +120,20 @@ def test_perte_par_classe():
     ex, _ = _jeu(1, 6)
     r = wsl_mesure.perte_par_classe(ex, np.arange(6.0), list(range(6)))
     assert r["F"] == {"n": 1, "quartiles": [5.0, 5.0, 5.0]}
+
+
+def test_photo_presente_dans_deux_fiches():
+    rng = np.random.default_rng(2)
+    a, b = (rng.integers(0, 200, (224, 224, 3)).astype(float) for _ in range(2))
+    ids = ["dsf2025-01_01", "dsf2025-01_02", "dsf2025-02_01", "dsf2025-03_01"]
+    images = [a, a.copy(), a + rng.normal(0, 3, a.shape), b]     # copie dans la même fiche : pas signalée
+    assert wsl_mesure.doublons_entre_fiches(ids, images) == [("dsf2025-01_01", "dsf2025-02_01"),
+                                                             ("dsf2025-01_02", "dsf2025-02_01")]
+
+
+@pytest.mark.skipif(not (DSF / "manifeste.csv").exists(), reason="photos du DSF absentes (hors dépôt)")
+def test_doublons_connus_des_fiches_dsf():
+    """Trois photos sont à la fois dans les fiches 04 et 23 : constat listé, rien n'est corrigé."""
+    import wsl_modele
+    assert wsl_mesure.doublons_entre_fiches(*wsl_modele.vecteurs_dsf()) == [
+        ("dsf2025-04_08", "dsf2025-23_06"), ("dsf2025-04_16", "dsf2025-23_05"), ("dsf2025-04_17", "dsf2025-23_08")]

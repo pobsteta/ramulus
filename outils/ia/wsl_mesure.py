@@ -21,6 +21,17 @@ from wsl import SORTIE
 LAMBDAS = (0.01, 0.1, 1.0, 10.0)
 POIDS_PERTE = (0.25, 0.5, 1.0)
 TIRAGES = 2000
+SEUIL_DOUBLON = 0.93      # corrélation d'image ; relevé le 2026-12-30 : doublons >= 0,94, photos distinctes <= 0,92
+
+
+def doublons_entre_fiches(ids: list[str], images, seuil: float = SEUIL_DOUBLON) -> list[tuple[str, str]]:
+    """Paires de photos quasi identiques (gris 56 x 56) rangées dans deux fiches différentes. Images 224 x 224."""
+    g = np.stack([np.asarray(i, dtype=np.float64).reshape(56, 4, 56, 4, 3).mean((1, 3, 4)).ravel() for i in images])
+    g -= g.mean(1, keepdims=True)
+    g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+    fiche = [i.split("_")[0] for i in ids]
+    return sorted(tuple(sorted((ids[a], ids[b]))) for a, b in zip(*np.nonzero(np.triu(g @ g.T, 1) >= seuil))
+                  if fiche[a] != fiche[b])
 
 
 def passe(m: dict) -> bool:
@@ -169,12 +180,15 @@ def controle_suisse(z) -> dict:
             "perte_sup_60": bloc(z["vrai"] > 60)}
 
 
-def jugement_dsf(gele, ajuste) -> dict:
+def jugement_dsf(gele, ajuste, ecartees: frozenset = frozenset()) -> dict:
+    """`ecartees` : photos retirées à la fois de l'apprentissage des têtes et de la mesure."""
     abaque = charger_abaque(ABAQUE)
     fx = charger_fixture()
     _, ex = m026.charger_jeu()        # mêmes exemples que la 026 ; ses vecteurs ne servent pas ici
     incoh = set(fx["incoherences_connues"])
-    evaluees = [i for i, e in enumerate(ex) if e.id not in incoh]
+    for e in ex:
+        e.dans_amorce = e.dans_amorce and e.id not in ecartees
+    evaluees = [i for i, e in enumerate(ex) if e.id not in incoh | ecartees]
     ordre = lambda z: [z["ids"].tolist().index(e.id) for e in ex]
     va, vb = gele["vecteurs"][ordre(gele)], ajuste["vecteurs"][ordre(ajuste)]
     perte = ajuste["perte"][ordre(ajuste)]
@@ -191,7 +205,7 @@ def jugement_dsf(gele, ajuste) -> dict:
                     "ic95": intervalles(ex, preds), "passe": passe(m),
                     "contre_sans_image": ecart_apparie(ex, preds, ref)}
         print(f"{nom:<24} exacte {m['exacte']}/{m['n']} ({m['exacte'] / m['n']:.1%}) {res[nom]['ic95']['exacte']}  "
-              f"F {m['rappel_f']}/{m['n_f']}  D-E-F {m['rappel_def']}/{m['n_def']}  passe={passe(m)}", flush=True)
+              f"F {m['rappel_f']}/{m['n_f']} {[ex[i].id for i in preds if ex[i].classe == preds[i].classe == 'F']}  D-E-F {m['rappel_def']}/{m['n_def']}  passe={passe(m)}", flush=True)
 
     noter("sans_image", ref)
     for nom, liste in entrees.items():
@@ -204,7 +218,15 @@ def jugement_dsf(gele, ajuste) -> dict:
     return res
 
 
-def main(echantillon: bool = False) -> None:
+def main(echantillon: bool = False, sans_doublons: bool = False) -> None:
+    if sans_doublons:       # la mesure DSF sans les copies de la fiche 23, écrite à part
+        import wsl_modele
+        ecartees = frozenset(b for _, b in doublons_entre_fiches(*wsl_modele.vecteurs_dsf()))
+        print("écartées :", sorted(ecartees))
+        res = jugement_dsf(np.load(SORTIE / "dsf-gele.npz"), np.load(SORTIE / "dsf-ajuste.npz"), ecartees)
+        (SORTIE / "mesure-sans-doublons.json").write_text(json.dumps(res, ensure_ascii=False, indent=1),
+                                                          encoding="utf-8")
+        return
     d = SORTIE / "echantillon" if echantillon else SORTIE
     s = controle_suisse(np.load(d / "controle.npz"))
     print("contrôle suisse", json.dumps(s, ensure_ascii=False))
@@ -213,4 +235,4 @@ def main(echantillon: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    main("--echantillon" in sys.argv)
+    main("--echantillon" in sys.argv, "--sans-doublons" in sys.argv)
