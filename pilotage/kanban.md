@@ -15,7 +15,6 @@
 
 ## Planifié
 
-- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · **en pause** (Pascal, 2026-12-29)
   jusqu'à la réponse du WSL sur ses photos notées (Kälin et al., 2019, doi 10.1016/j.rse.2018.12.021).
 - **009** (à ficher) · rendu complet : fusion des opérateurs, mesure du temps de saisie · depuis le cycle 2.
 - **011** (à ficher) · voies de sauvegarde hors appareil, signal du matin, test instrumenté MediaStore et
@@ -25,6 +24,8 @@
 - **`testeur`** : resserrer le test « classe fournie » de 003 sur `classe_saisie`, après 010.
 
 ## En cours
+
+- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · reprise par la mission 408 (2026-12-30) avec les photos du WSL : outils écrits, calcul lancé, rapport à venir
 
 ## En revue
 
