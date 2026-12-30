@@ -61,3 +61,26 @@ Avec ces fichiers sous `~/dev/donnees-ramulus/` (ou `$RAMULUS_DONNEES`) :
 ```
 
 Les tests (voir ci-dessus) tournent sans ces fichiers : 57 verts le 2026-12-23.
+
+## Mission 408 : apprendre à voir sur les photos suisses (suite de la 027)
+
+Données sous `~/dev/donnees-ramulus/wsl-2019/` (lecture seule), produits sous `~/dev/donnees-ramulus/wsl-408/`.
+Images : WSL (Institut fédéral de recherches sur la forêt, la neige et le paysage), licence CC BY, usage commercial
+compris. **À citer partout où le modèle ou un résultat paraît** : Kälin et al. (2019), *Remote Sensing of
+Environment*, doi 10.1016/j.rse.2018.12.021. La note suisse (perte de feuillage en %) n'est pas DEPERIS.
+
+```sh
+python3 -m venv ~/dev/donnees-ramulus/venv-408
+~/dev/donnees-ramulus/venv-408/bin/pip install -r outils/ia/requirements-408.txt
+outils/ia/lancer_408.sh      # apprentissage (reprend à la dernière époque finie) puis mesure
+```
+
+| Module | Rôle |
+| --- | --- |
+| `wsl.py` | lecture des trois lots, photos contradictoires écartées, découpage par arbre (cassette pour Kronenbilder, qui n'a pas de numéro d'arbre), comparaison avec `notes_wsl.csv` |
+| `wsl_modele.py` | MobileNetV3-Large (poids Keras Applications, Apache-2.0) ajusté sur 80 % des groupes, export `houppier.tflite` |
+| `wsl_mesure.py` | contrôle suisse, puis mesure DSF de la 026 (fiche laissée de côté, imbriquée, 246 photos) |
+
+Calcul long : `systemd-run --user --unit=calcul-408 … flock ~/.cache/nemetonplateforme/calcul.lock nice -n 15
+taskset -c 0-3 outils/ia/lancer_408.sh`. Après une coupure, la même commande reprend. La carte graphique (Quadro
+K5100M) est trop ancienne pour TensorFlow 2.22 : tout tourne sur le processeur.

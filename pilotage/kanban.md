@@ -15,8 +15,6 @@
 
 ## Planifié
 
-- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · **en pause** (Pascal, 2026-12-29)
-  jusqu'à la réponse du WSL sur ses photos notées (Kälin et al., 2019, doi 10.1016/j.rse.2018.12.021).
 - **009** (à ficher) · rendu complet : fusion des opérateurs, mesure du temps de saisie · depuis le cycle 2.
 - **011** (à ficher) · voies de sauvegarde hors appareil, signal du matin, test instrumenté MediaStore et
   `synchronous` sur Android 8 à 10 (Q12, S2) · depuis le cycle 2.
@@ -28,6 +26,10 @@
 
 ## En revue
 
+- **027** · meilleur modèle d'IA · [fiche](missions/027-meilleur-modele-ia.md) · mission 408, PR 36 : [essai négatif](../docs/essais/2026-12-30-modele-photos-wsl.md), aucune variante ne passe (au mieux 39 % de classes identiques, 1 arbre F sur 26), rien dans l'application
+  **Question à Pascal** : trois photos du DSF sont à la fois dans les fiches 04 et 23, dont deux avec des notes
+  différentes (`04_16` D 0/3 et `23_05` D 2/2 ; `04_08` C 1/2 et `23_06` D 2/2). Quelle note retenir, ou faut-il les
+  signaler au DSF et les écarter de la mesure ?
 - **021** `dev` · réserves mineures de l'échange · [fiche](missions/021-mineurs-echange.md) · mission 394, branche
   `mission/394`.
 - **023** `dev` · photos sous `Documents/Ramulus/` et photos orphelines ·

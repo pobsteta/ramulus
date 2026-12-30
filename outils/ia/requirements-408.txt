@@ -1,0 +1,9 @@
+# Mission 408 : venv à part (~/dev/donnees-ramulus/venv-408). Versions installées le 2026-12-30.
+tensorflow-cpu==2.22.1   # Apache-2.0 ; poids MobileNetV3Large de Keras Applications (Apache-2.0)
+keras==3.16.0
+numpy==2.6.0
+pillow==13.0.0
+openpyxl==3.1.5          # MIT
+xlrd==2.0.2              # BSD
+ai-edge-litert==2.3.0
+pytest==9.2.0
